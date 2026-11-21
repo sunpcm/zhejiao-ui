@@ -1,0 +1,23 @@
+{
+  "name": "@sunpcm/zhejiao-theme",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "CSS-only Zhejiao semantic tokens and opt-in application adapters.",
+  "sideEffects": [
+    "*.css",
+    "adapters/*.css"
+  ],
+  "files": [
+    "tokens.css",
+    "adapters/echotalk.css",
+    "adapters/nexty.css",
+    "README.md"
+  ],
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./adapters/echotalk.css": "./adapters/echotalk.css",
+    "./adapters/nexty.css": "./adapters/nexty.css",
+    "./package.json": "./package.json"
+  }
+}

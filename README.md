@@ -53,11 +53,16 @@ npm run typecheck
 npm run build
 npx playwright install chromium
 npm run test:browser
+npm run test:theme-package
 npm run check
 npm run preview
 ```
 
-`npm run check` 依次执行类型检查、生产构建和 Playwright 回归。CI 使用 Node 22.12.0、`npm ci`、构建和 Chromium 测试。预览地址是 <http://127.0.0.1:4173/>。
+`npm run test:theme-package` 会先 `npm pack` 独立主题包，再把 tarball 复制到隔离消费者的相对 `vendor/` 路径，实际安装、生成并验证 lockfile 完整性，迁移到新目录后重装，并用 Tailwind v4 编译和 Chromium computed style 检查公开 exports。主消费者只安装新主题包；旧 `zhejiao-ui` exports 在另一个只安装根包的消费者中验证。消费者开发工具链另有基线 lock，动态安装前后会比较工具链条目，避免传递依赖漂移。`npm run check` 依次执行类型检查、生产构建、实验室 Playwright 回归和主题包消费者回归。CI 使用 Node 22.12.0、`npm ci`、Chromium 和同一条总检查。预览地址是 <http://127.0.0.1:4173/>。
+
+Playwright 默认使用隔离端口 `5175`，并禁止复用已存在服务；可通过 `ZJ_TEST_PORT` 改端口。它不会把主目录或其他 checkout 在 `5173` 上的旧 preview 当作当前 worktree 证据。
+
+主题包验证默认把 JSON、截图等可回读证据写到仓内已忽略的 `test-results/theme-package/`，临时安装树随后清理；可用 `ZJ_EVIDENCE_DIR` 指定独立报告目录。缺失 export、adapter selector 或关键 echotalk role 的负例会让主消费者构建或浏览器检查失败。
 
 ## 主题状态
 
@@ -71,15 +76,15 @@ npm run preview
 
 ## 复用 token 与 adapter
 
-可移植的公开基础在 `src/tokens.css`，只包含变量、字体栈、密度与作用域内的 `color-scheme`；没有 `data-zj-*` 的宿主不会被强制切换明暗。包的 `exports` 和 `files` 暴露 token 及两个 opt-in adapter：
+可移植的公开基础由 CSS-only workspace 包 `@sunpcm/zhejiao-theme@0.1.0` 维护，canonical 文件在 `packages/theme/tokens.css`，只包含变量、字体栈、密度与作用域内的 `color-scheme`；没有 `data-zj-*` 的宿主不会被强制切换明暗。包没有任何运行时或 peer 依赖，`private: true` 且标记 `UNLICENSED`，当前只用于本仓 tarball 验证，尚未批准发布：
 
 ```ts
-import "zhejiao-ui/tokens.css";
-import "zhejiao-ui/adapters/echotalk.css";
-import "zhejiao-ui/adapters/nexty.css";
+import "@sunpcm/zhejiao-theme/tokens.css";
+import "@sunpcm/zhejiao-theme/adapters/echotalk.css";
+import "@sunpcm/zhejiao-theme/adapters/nexty.css";
 ```
 
-adapter 只有同时命中 `data-zj-theme`、`data-zj-scheme` 和对应的 `data-zj-adapter` 才生效。其选择器可覆盖常见的 `:root`、`.dark` 与 `:root[data-theme]` 宿主变量，不使用 `!important`；仍应让 adapter 在宿主主题规则之后加载。不要把两个 adapter 都应用到错误作用域，也不要仅映射 base token 就声称目标应用已经完成迁移。
+根包的旧子路径 `zhejiao-ui/tokens.css` 与两份 adapter 继续作为薄 `@import` 兼容入口；canonical CSS 同时进入根包 `files`，所以旧消费者仍能由根 tarball 解析。adapter 只有同时命中 `data-zj-theme`、`data-zj-scheme` 和对应的 `data-zj-adapter` 才生效。其选择器可覆盖常见的 `:root`、`.dark` 与 `:root[data-theme]` 宿主变量，不使用 `!important`；仍应让 adapter 在宿主主题规则之后加载。不要把两个 adapter 都应用到错误作用域，也不要仅映射 base token 就声称目标应用已经完成迁移。
 
 接入步骤、echotalk 的 `data-theme=warm|cool|dark` 桥接、Nexty 当前的 `@sunpcm/niu-ui` 入口、next-themes 与 Tailwind v4 映射见 [docs/ADOPTION.md](docs/ADOPTION.md)。
 
@@ -90,5 +95,6 @@ adapter 只有同时命中 `data-zj-theme`、`data-zj-scheme` 和对应的 `data
 - [DESIGN.md](DESIGN.md)：token、排版、密度与交互契约
 - [DECISIONS.md](DECISIONS.md)：当前决定、迁移边界和待确认事项
 - [docs/ADOPTION.md](docs/ADOPTION.md)：echotalk 与 Nexty/biubiuniu 的 opt-in 接线
+- [docs/ADOPTION-PLAN.md](docs/ADOPTION-PLAN.md)：目标仓适配缺口、分阶段边界与消费者验证
 - [docs/RESEARCH.md](docs/RESEARCH.md)：指定官方资料的学习点与不照搬边界
 - `.cursor/skills/zhejiao-theme/SKILL.md`：在此仓库修改界面时的轻量规则

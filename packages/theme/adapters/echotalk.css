@@ -1,0 +1,53 @@
+/*
+ * Opt-in echotalk adapter. Canonical source for @sunpcm/zhejiao-theme.
+ *
+ * Apply data-zj-adapter="echotalk" to the themed root only. Existing
+ * data-theme="warm|cool|dark" may remain, but the target app must keep its
+ * public zhejiao theme attributes in sync.
+ */
+[data-zj-theme][data-zj-scheme][data-zj-adapter="echotalk"] {
+  --bg: var(--zj-color-canvas);
+  --surface: var(--zj-color-surface);
+  --surface-elevated: var(--zj-color-surface-raised);
+  --surface-alt: var(--zj-color-surface-muted);
+  --text: var(--zj-color-text);
+  --text-muted: var(--zj-color-text-muted);
+  --text-faint: var(--zj-color-text-muted);
+  --border: var(--zj-color-border);
+  --border-soft: var(--zj-color-border-soft);
+  --border-strong: var(--zj-color-border-strong);
+  --control-border: var(--zj-color-border-strong);
+  --accent: var(--zj-action-bg);
+  --accent-contrast: var(--zj-action-fg);
+  --accent-hover: var(--zj-action-hover-compat-bg);
+  --accent-grad-1: var(--zj-color-accent-gradient-start);
+  --accent-shadow: var(--zj-shadow-accent-color);
+  --accent-soft-bg: var(--zj-color-accent-soft-bg);
+  --accent-soft-bg-strong: var(--zj-color-accent-soft-bg-strong);
+  --accent-soft-border: var(--zj-color-accent-soft-border);
+  --accent-soft-text: var(--zj-color-accent-soft-text);
+  --panel-gradient: var(--zj-gradient-panel);
+  --card-shadow: var(--zj-shadow-card-color);
+  --focus: var(--zj-color-focus);
+  --danger: var(--zj-state-bad);
+  --danger-bg: var(--zj-state-bad-bg);
+  --danger-border: var(--zj-state-bad-border);
+  --danger-contrast: var(--zj-color-danger-fg);
+  --danger-hover: var(--zj-state-bad-hover);
+  --danger-shadow: var(--zj-shadow-danger-color);
+  --danger-text: var(--zj-state-bad-text);
+  --success: var(--zj-state-ok);
+  --success-bg: var(--zj-state-ok-bg);
+  --success-border: var(--zj-state-ok-border);
+  --success-contrast: var(--zj-state-ok-contrast);
+  --success-text: var(--zj-state-ok-text);
+  --warning: var(--zj-state-warn);
+  --warning-bar: var(--zj-state-warn-bar);
+  --warning-bg: var(--zj-state-warn-bg);
+  --warning-border: var(--zj-state-warn-border);
+  --mid-green: var(--zj-state-ok);
+  --selection: var(--zj-color-selection);
+  --selection-text: var(--zj-color-selection-text);
+  --radius-control: var(--zj-radius-control);
+  --radius-panel: var(--zj-radius-panel);
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html
+  lang="zh-CN"
+  data-theme="warm"
+  data-zj-theme="qingge"
+  data-zj-scheme="light"
+  data-zj-adapter="echotalk"
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zhejiao theme package consumer</title>
+  </head>
+  <body>
+    <main id="app">
+      <h1>Zhejiao theme package consumer</h1>
+      <div id="theme-grid"></div>
+      <section
+        id="nested-host"
+        class="echotalk-probe"
+        data-zj-theme="kanci"
+        data-zj-scheme="light"
+        data-zj-adapter="echotalk"
+      >
+        <p>Nested Kanci light scope</p>
+      </section>
+      <section id="nexty-grid"></section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

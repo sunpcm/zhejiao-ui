@@ -1,0 +1,282 @@
+:root,
+:root[data-theme="warm"] {
+  --bg: legacy-warm-bg;
+  --surface: legacy-warm-surface;
+  --surface-alt: legacy-warm-surface-alt;
+  --border: legacy-warm-border;
+  --border-soft: legacy-warm-border-soft;
+  --control-border: legacy-warm-control-border;
+  --text: legacy-warm-text;
+  --text-muted: legacy-warm-text-muted;
+  --text-faint: legacy-warm-text-faint;
+  --accent: legacy-warm-accent;
+  --accent-hover: legacy-warm-accent-hover;
+  --accent-grad-1: legacy-warm-accent-grad-1;
+  --accent-soft-bg: legacy-warm-accent-soft-bg;
+  --accent-soft-bg-strong: legacy-warm-accent-soft-bg-strong;
+  --accent-soft-text: legacy-warm-accent-soft-text;
+  --accent-soft-border: legacy-warm-accent-soft-border;
+  --accent-contrast: legacy-warm-accent-contrast;
+  --accent-shadow: rgba(255, 0, 0, 0.75);
+  --card-shadow: rgba(255, 0, 0, 0.75);
+  --panel-gradient: linear-gradient(red, yellow);
+  --success: legacy-warm-success;
+  --success-bg: legacy-warm-success-bg;
+  --success-border: legacy-warm-success-border;
+  --success-text: legacy-warm-success-text;
+  --success-contrast: legacy-warm-success-contrast;
+  --warning-bar: legacy-warm-warning-bar;
+  --warning: legacy-warm-warning;
+  --warning-bg: legacy-warm-warning-bg;
+  --warning-border: legacy-warm-warning-border;
+  --danger: legacy-warm-danger;
+  --danger-hover: legacy-warm-danger-hover;
+  --danger-bg: legacy-warm-danger-bg;
+  --danger-border: legacy-warm-danger-border;
+  --danger-text: legacy-warm-danger-text;
+  --danger-contrast: legacy-warm-danger-contrast;
+  --danger-shadow: rgba(255, 0, 0, 0.75);
+  --mid-green: legacy-warm-mid-green;
+  --background: legacy-warm-background;
+  --foreground: legacy-warm-foreground;
+  --card: legacy-warm-card;
+  --card-foreground: legacy-warm-card-foreground;
+  --popover: legacy-warm-popover;
+  --popover-foreground: legacy-warm-popover-foreground;
+  --primary: legacy-warm-primary;
+  --primary-foreground: legacy-warm-primary-foreground;
+  --secondary: legacy-warm-secondary;
+  --secondary-foreground: legacy-warm-secondary-foreground;
+  --muted: legacy-warm-muted;
+  --muted-foreground: legacy-warm-muted-foreground;
+  --accent-foreground: legacy-warm-accent-foreground;
+  --destructive: legacy-warm-destructive;
+  --destructive-foreground: legacy-warm-destructive-foreground;
+  --input: legacy-warm-input;
+  --ring: legacy-warm-ring;
+}
+
+:root[data-theme="cool"] {
+  --bg: legacy-cool-bg;
+  --surface: legacy-cool-surface;
+  --text: legacy-cool-text;
+  --accent: legacy-cool-accent;
+  --accent-soft-bg: legacy-cool-accent-soft-bg;
+  --success-bg: legacy-cool-success-bg;
+  --danger-bg: legacy-cool-danger-bg;
+  --warning-bg: legacy-cool-warning-bg;
+  --background: legacy-cool-background;
+  --foreground: legacy-cool-foreground;
+  --primary: legacy-cool-primary;
+  --primary-foreground: legacy-cool-primary-foreground;
+}
+
+:root.dark {
+  --bg: legacy-dark-bg;
+  --surface: legacy-dark-surface;
+  --text: legacy-dark-text;
+  --accent: legacy-dark-accent;
+  --accent-soft-bg: legacy-dark-accent-soft-bg;
+  --success-bg: legacy-dark-success-bg;
+  --danger-bg: legacy-dark-danger-bg;
+  --warning-bg: legacy-dark-warning-bg;
+  --background: legacy-dark-background;
+  --foreground: legacy-dark-foreground;
+  --primary: legacy-dark-primary;
+  --primary-foreground: legacy-dark-primary-foreground;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.theme-card,
+.nexty-card,
+.portal-probe,
+#nested-host {
+  padding: 16px;
+  border-radius: var(--radius-panel);
+}
+
+#nested-host {
+  font-family: var(--zj-font-body);
+}
+
+.echotalk-probe {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.nexty-probe {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.sample-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.accent-soft {
+  padding: 6px 8px;
+  color: var(--accent-soft-text);
+  background: var(--accent-soft-bg);
+  border: 1px solid var(--accent-soft-border);
+}
+
+.status-success {
+  padding: 6px 8px;
+  color: var(--success-text);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+}
+
+.status-warning {
+  padding: 6px 8px;
+  color: var(--warning);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+}
+
+.status-danger {
+  padding: 6px 8px;
+  color: var(--danger-text);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+}
+
+.action,
+.solid-success,
+.solid-danger,
+.nexty-primary,
+.lk-control {
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+}
+
+.action {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+.action:hover {
+  background: var(--accent-hover);
+}
+
+.solid-success {
+  color: var(--success-contrast);
+  background: var(--success);
+}
+
+.solid-danger {
+  color: var(--danger-contrast);
+  background: var(--danger);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.muted-copy {
+  color: var(--text-muted);
+}
+
+.field input {
+  min-height: 44px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+}
+
+.field input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.gradient-panel {
+  padding: 12px;
+  color: var(--accent-soft-text);
+  background: var(--panel-gradient);
+  border: 1px solid var(--accent-soft-border);
+}
+
+.utility-probe {
+  margin: 12px 0;
+  padding: 10px;
+  border-width: 1px;
+  border-style: solid;
+}
+
+.lk-room-container {
+  padding: 12px;
+  --lk-bg: var(--bg);
+  --lk-bg2: var(--surface);
+  --lk-bg3: var(--surface-alt);
+  --lk-bg4: var(--accent-soft-bg);
+  --lk-bg5: var(--accent-soft-bg-strong);
+  --lk-fg: var(--text);
+  --lk-fg3: var(--text-muted);
+  --lk-border-color: var(--border);
+  --lk-accent-fg: var(--accent-contrast);
+  --lk-accent-bg: var(--accent);
+  --lk-accent2: var(--accent-hover);
+  --lk-accent3: var(--accent-hover);
+  --lk-accent4: var(--accent-soft-bg-strong);
+  --lk-danger-fg: var(--danger-contrast);
+  --lk-danger: var(--danger);
+  --lk-danger2: var(--danger-hover);
+  --lk-danger3: var(--danger-hover);
+  --lk-danger4: var(--danger-hover);
+  --lk-success-fg: var(--success-contrast);
+  --lk-success: var(--success);
+  --lk-control-fg: var(--text);
+  --lk-control-bg: var(--surface-alt);
+  --lk-control-hover-bg: var(--accent-soft-bg);
+  --lk-control-active-bg: var(--accent-soft-bg-strong);
+  --lk-control-active-hover-bg: var(--accent-soft-border);
+  --lk-connection-excellent: var(--success);
+  --lk-connection-good: var(--warning);
+  --lk-connection-poor: var(--danger);
+  --lk-va-bar-bg: var(--text-muted);
+  --lk-box-shadow: 0 0.5rem 1.5rem var(--card-shadow);
+  --lk-drop-shadow: 0 0 24px var(--card-shadow);
+}
+
+.lk-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  color: var(--lk-fg);
+  background: var(--lk-bg2);
+  border: 1px solid var(--lk-border-color);
+  box-shadow: var(--lk-box-shadow);
+}
+
+.lk-control {
+  color: var(--lk-control-fg);
+  background: var(--lk-control-bg);
+  border-color: var(--lk-border-color);
+}
+
+.nexty-surface {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.nexty-primary {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+#body-portal {
+  margin-top: 24px;
+}

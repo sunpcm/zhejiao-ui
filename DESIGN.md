@@ -1,6 +1,6 @@
 # 个人 UI 基础设计契约
 
-本仓库用同一套工单、对话和创作样张比较三套视觉、浅色/深色与三档版面。青格是当前产品基线候选，刊次和硬边用于持续比较；最终审美尚未裁定。实现以 [src/tokens.css](src/tokens.css) 的公开语义为先，实验室外观再由 [src/styles.css](src/styles.css) 桥接。
+本仓库用同一套工单、对话和创作样张比较三套视觉、浅色/深色与三档版面。青格是当前产品基线候选，刊次和硬边用于持续比较；最终审美尚未裁定。公开语义以 [packages/theme/tokens.css](packages/theme/tokens.css) 的唯一 canonical 来源为先，实验室外观再由 [src/styles.css](src/styles.css) 桥接；[src/tokens.css](src/tokens.css) 只是旧入口兼容层。
 
 ## 作用域
 
@@ -14,7 +14,7 @@
 - `data-zj-scheme`：最终生效的 `light | dark`
 - `data-zj-scheme-mode`：运行时偏好 `system | light | dark`，属于行为层，不属于 token 文件
 
-`tokens.css` 不允许加入 reset、页面布局、网络字体或应用依赖。实验室继续使用旧 `data-theme` / `data-scheme` 选择器，但基础色板只维护一次，旧变量通过 `--zj-*` 集中桥接。
+`tokens.css` 不允许加入 reset、页面布局、网络字体或应用依赖。实验室继续使用旧 `data-theme` / `data-scheme` 选择器，但基础色板只在独立 CSS 包中维护一次，旧变量通过 `--zj-*` 集中桥接。
 
 公开 token 不要求宿主 opt-in 就有任何 `color-scheme` 副作用；原生控件 scheme 只跟随显式 `data-zj-theme` / `data-zj-scheme`。任一主题 scope 都必须恢复完整的字体、圆角、密度与动效角色，嵌套青格时不能继承外层刊次或硬边的字体和直角。
 
@@ -24,12 +24,14 @@
 
 - `--zj-color-canvas`、`surface`、`surface-raised`、`surface-muted`、`selected`
 - `--zj-color-text`、`text-muted`、`selected-text`、`selected-muted`
-- `--zj-action-bg`、`action-fg`、`action-hover-bg`、`action-hover-fg`
+- `--zj-action-bg`、`action-fg`、`action-hover-bg`、`action-hover-fg`、`action-hover-compat-bg`
 - `--zj-color-focus`、`border`、`border-strong`、`danger`、状态色
 - `--zj-font-*`、`--zj-radius-*`、`--zj-space-*`、`--zj-density-*`
 - `--zj-measure-reading`、`--zj-focus-*`、`--zj-motion-*`
 
 颜色语义按用途命名。品牌青绿属于 `accent`，可读的实心动作属于 `action`。弱化状态要同时覆盖普通表面和选中表面，不能只保证一种表面。
+
+`--zj-action-hover-compat-bg` 只用于兼容“hover 仅更改背景、前景沿用普通状态”的既有宿主。它必须与普通 action 前景成对达到可读性底线，不能替代实验室里 `--zj-action-hover-bg` / `--zj-action-hover-fg` 成对表达的主动作 hover 语义。
 
 ## 可读性
 
@@ -100,6 +102,6 @@
 
 echotalk 与 Nexty/biubiuniu 的适配是 opt-in CSS，不默认污染目标应用。目标应用的 `.dark`、next-themes、`data-theme=warm|cool|dark` 与公开 `data-zj-*` 属性由应用状态桥接。具体接线和 root/portal 约束见 [docs/ADOPTION.md](docs/ADOPTION.md)。
 
-adapter 在公开 theme/scheme/adapter 三属性同时命中时，用无 `!important` 的更高 specificity 映射宿主变量，因此真实 `:root`、`.dark` 和 `:root[data-theme]` 规则不会把它带回错误色板；加载顺序和 inline scope 仍有明确约定。
+adapter 在公开 theme/scheme/adapter 三属性同时命中时，用无 `!important` 的更高 specificity 映射宿主变量，因此真实 `:root`、`.dark` 和 `:root[data-theme]` 规则不会把它带回错误色板；加载顺序和 inline scope 仍有明确约定。echotalk 的 37 个 legacy role 全部显式映射，其中软状态底、软状态文字、软状态边界、solid-on 状态和纯颜色阴影分别使用独立语义角色，禁止把完整 `box-shadow` 误塞进期待颜色的 `--card-shadow` / `--accent-shadow` / `--danger-shadow`。
 
-本轮没有跨仓修改，也没有声称任一目标应用已经完成集成。
+本轮没有跨仓修改，也没有声称任一目标应用已经完成集成。独立包只通过本地 tarball 和隔离消费者验证；正式 registry 发布、目标应用接线、字体迁移与 density profile 仍需单独批准。

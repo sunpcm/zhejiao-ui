@@ -1,6 +1,8 @@
 # 接入说明
 
-本仓库提供公开 token 和两份 opt-in CSS adapter，没有发布 npm 包，也没有完成任何目标仓库集成。接入时先确认目标仓的实际入口、导入顺序和主题状态所有权，再选择复制文件或通过本地工作区依赖消费。
+本仓库提供独立的 CSS-only 包 `@sunpcm/zhejiao-theme@0.1.0`、公开 token 和两份 opt-in adapter。包当前为 `private: true`、`UNLICENSED`，只通过本地 tarball 验证，没有发布到 registry，也没有完成任何目标仓库集成。接入时先确认目标仓的实际入口、导入顺序和主题状态所有权，再按获批阶段固定 tarball 与 lockfile。
+
+针对 echotalk / Nexty 实际源码的缺口、推荐分发方式与分阶段验收，见 [适配方案](ADOPTION-PLAN.md)。下文是接线示意；主题映射和生产启用范围以适配方案中的阶段决定为准。
 
 ## 共同前提
 
@@ -22,14 +24,18 @@ CSS 自定义属性沿 DOM 树继承。独立 document/iframe 不共享作用域
 
 ## echotalk
 
-adapter 位于 `src/adapters/echotalk.css`，把现有变量映射为：
+adapter 位于 `packages/theme/adapters/echotalk.css`，把现有 37 个 legacy role 全部映射为：
 
-- `--bg`、`--surface`、`--surface-elevated`
-- `--text`、`--text-muted`
-- `--accent`、`--accent-contrast`、`--accent-hover`
-- `--danger`、`--danger-contrast`
-- `--border`、`--border-strong`、`--focus`
-- `--success`、`--warning`、`--selection`
+- 基础与文字：`--bg`、`--surface`、`--surface-alt`、`--text`、`--text-muted`、`--text-faint`、`--border`、`--border-soft`、`--control-border`
+- 主动作与强调：`--accent`、`--accent-contrast`、`--accent-hover`、`--accent-grad-1`、`--accent-shadow`、`--accent-soft-bg`、`--accent-soft-bg-strong`、`--accent-soft-border`、`--accent-soft-text`、`--panel-gradient`
+- 成功：`--success`、`--success-bg`、`--success-border`、`--success-contrast`、`--success-text`、`--mid-green`
+- 警告：`--warning`、`--warning-bar`、`--warning-bg`、`--warning-border`
+- 危险：`--danger`、`--danger-bg`、`--danger-border`、`--danger-contrast`、`--danger-hover`、`--danger-shadow`、`--danger-text`
+- 阴影与兼容：`--card-shadow`、`--focus`、`--selection`、`--selection-text`、`--radius-control`、`--radius-panel`
+
+`--card-shadow`、`--accent-shadow`、`--danger-shadow` 期望颜色值，分别映射独立阴影颜色 token；不能填入完整 `box-shadow`。软状态底色/文字/边界和 solid-on 状态是不同角色，不能只换一个状态主色。LiveKit 的 `--lk-box-shadow: 0 0.5rem 1.5rem var(--card-shadow)` 必须保留这种颜色组合方式。
+
+现有 echotalk 按钮 hover 只更改背景，前景继续使用普通 `--accent-contrast`。因此 adapter 的 `--accent-hover` 消费 `--zj-action-hover-compat-bg`，而不是要求目标应用新增前景变量；六套组合的 hover 前景/背景会以真实浏览器计算结果检查。实验室自身的成对 `--zj-action-hover-bg` / `--zj-action-hover-fg` 语义保持不变。
 
 echotalk 已有的 `data-theme="warm|cool|dark"` 继续由目标应用拥有。至少一个宿主节点还要同时维护 `data-zj-theme` 和 `data-zj-scheme`：
 
@@ -42,11 +48,11 @@ echotalk 已有的 `data-theme="warm|cool|dark"` 继续由目标应用拥有。�
 >
 ```
 
-建议由目标应用的状态桥接函数生成映射，例如 warm/cool 选视觉，dark 选深色模式；不要简单把字符串 `dark` 写进 `data-zj-theme`。映射策略没有在本轮裁定。
+由目标应用的状态桥接函数生成视觉和最终模式；不要简单把字符串 `dark` 写进 `data-zj-theme`。warm/cool 的正式映射尚未裁定，开发预览策略见适配方案。下面只展示应用确定映射后的属性写入：
 
 ```ts
-root.dataset.zjTheme = productTheme === "warm" ? "kanci" : "qingge";
-root.dataset.zjScheme = echotalkTheme === "dark" ? "dark" : "light";
+root.dataset.zjTheme = selectedVisual; // qingge | kanci | yingbian
+root.dataset.zjScheme = resolvedScheme; // light | dark
 root.dataset.zjAdapter = "echotalk";
 ```
 
@@ -71,7 +77,7 @@ Nexty 当前公开 UI 名称是 `@sunpcm/niu-ui`。目标仓的公共样式入�
 
 不要用 adapter 替换 next-themes，也不要让两个库各自维护一套互不相知的持久化。
 
-Nexty 的 shadcn 变量映射位于 `src/adapters/nexty.css`：
+Nexty 的 shadcn 变量映射位于 `packages/theme/adapters/nexty.css`：
 
 - 背景/文字：`--background`、`--foreground`
 - 卡片与浮层：`--card`、`--card-foreground`、`--popover`、`--popover-foreground`
@@ -120,17 +126,19 @@ Nexty 的 shadcn 变量映射位于 `src/adapters/nexty.css`：
 ```ts
 import "@sunpcm/niu-ui/styles.css";
 import "./styles/globals.css";
-import "zhejiao-ui/tokens.css";
-import "zhejiao-ui/adapters/nexty.css";
+import "@sunpcm/zhejiao-theme/tokens.css";
+import "@sunpcm/zhejiao-theme/adapters/nexty.css";
 ```
 
-`zhejiao` 的 token 与 adapter 必须位于目标主题规则之后，这样新增映射才能稳定覆盖宿主已有的同名变量。这里的 `zhejiao-ui` 路径对应本仓库 package `exports` 的示例，当前包仍是 private；不要假定已经发布到 registry。
+根包的旧路径 `zhejiao-ui/tokens.css` 与 `zhejiao-ui/adapters/nexty.css` 继续作为薄兼容入口，内部导入同一份 canonical CSS。新试点优先从已安装 tarball 的 `@sunpcm/zhejiao-theme` exports 导入，不能使用源码别名或作者 worktree 路径。token 与 adapter 必须位于目标主题规则之后，这样新增映射才能稳定覆盖宿主已有的同名变量。当前包仍是 private；不要假定已经发布到 registry。
+
+本仓消费者回归把新包与旧入口完全分开：主消费者只安装并导入 `@sunpcm/zhejiao-theme`，同时断言 production 闭包中没有 React、router 或其他子依赖；旧 `zhejiao-ui` exports 由另一个只安装根包的消费者验证。两份 CSS 不会同时加载到同一 DOM，以免旧入口掩盖新包错误。
 
 若目标应用选择复制文件，可直接使用：
 
-- `src/tokens.css` → `apps/web/src/styles/zhejiao-tokens.css`
-- `src/adapters/nexty.css` → `apps/web/src/styles/zhejiao-nexty.css`
-- `src/adapters/echotalk.css` → echotalk 对应样式目录中的 `zhejiao-echotalk.css`
+- `packages/theme/tokens.css` → `apps/web/src/styles/zhejiao-tokens.css`
+- `packages/theme/adapters/nexty.css` → `apps/web/src/styles/zhejiao-nexty.css`
+- `packages/theme/adapters/echotalk.css` → echotalk 对应样式目录中的 `zhejiao-echotalk.css`
 
 复制后把这两个 import 路径替换为目标文件；保持先加载宿主主题与 globals，再加载 token 与 adapter。
 
@@ -141,3 +149,5 @@ import "zhejiao-ui/adapters/nexty.css";
 - 普通与选中态弱化文字分别达到设计底线；
 - Tailwind 工具类能解析完整颜色，不出现无效 `hsl(oklch(...))`；
 - 目标应用原有持久化、媒体监听清理和服务端首屏没有回归。
+
+本仓的 `npm run test:theme-package` 已把包产物、lockfile、迁移重装、Tailwind 编译和浏览器 computed style 串成一条命令。消费者 baseline lock 固定 dev-only 工具链，动态 tarball 安装后再生成最终 lock，并比较工具链条目防止传递依赖漂移。缺失 export、adapter selector 或关键 role 的负例必须让主消费者变红。该命令证明 tarball 与最小消费者边界，不代表目标应用已经接入或真实业务路径已验收。

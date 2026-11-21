@@ -1,0 +1,30 @@
+@import "tailwindcss";
+@import "./host.css";
+@import "@sunpcm/zhejiao-theme/tokens.css";
+@import "@sunpcm/zhejiao-theme/adapters/echotalk.css";
+@import "@sunpcm/zhejiao-theme/adapters/nexty.css";
+
+@theme inline {
+  --color-zj-surface: var(--zj-color-surface);
+  --color-zj-text: var(--zj-color-text);
+  --color-zj-border: var(--zj-color-border);
+  --color-zj-primary: var(--zj-action-bg);
+}
+
+body {
+  margin: 0;
+  padding: 24px;
+  background: #e5e7eb;
+}
+
+#app {
+  display: grid;
+  gap: 24px;
+}
+
+#theme-grid,
+#nexty-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
