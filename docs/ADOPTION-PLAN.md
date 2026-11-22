@@ -130,7 +130,7 @@ flowchart TD
 
 ## 6. 推荐的下一步与待定项
 
-阶段 A 的代码、消费者夹具和一键验证命令已经落在主仓专用 worktree。消费者 baseline lock 需在受限网络解除后由主控生成并保留；随后在本 worktree 完成 `npm run check`、消费者证据和独立 Review，通过后再进入 B 的真实产品预览。默认证据写入仓内已忽略的 `test-results/theme-package/`，临时安装树仍清理；主控可用 `ZJ_EVIDENCE_DIR` 指向独立报告目录。每阶段分别提交与 Review，不将三仓改动捆成一次大迁移。
+阶段 A 已有固定消费者 baseline lock 和验证入口。进入阶段 B 仍需获批在真实产品试点，并以对应提交的独立 Review/CI 记录为准。默认证据写入仓内已忽略的 `test-results/theme-package/`，临时安装树仍清理；主控可用 `ZJ_EVIDENCE_DIR` 指向独立报告目录。每阶段分别提交与 Review，不将三仓改动捆成一次大迁移。
 
 以下保留为后续产品决定，当前不阻塞 A：青格是否成为最终默认；echotalk 两种浅色偏好如何保留/迁移；是否正式更换现有字体；正式 registry 分发方式；哪些 Nexty 页面需要阅读或紧凑密度。现有三套视觉继续比较，本方案不将候选风格宣称为最终品牌。
 

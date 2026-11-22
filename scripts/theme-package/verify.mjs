@@ -216,6 +216,106 @@ function validatePackageExports(packageJson) {
   );
 }
 
+function restoreOmittedOptionalLibcMetadata(actualPackages, expectedPackages) {
+  const supportedLibcValues = new Set(["glibc", "musl"]);
+  return Object.fromEntries(
+    Object.entries(actualPackages).map(([lockPath, actualPackage]) => {
+      const expectedPackage = expectedPackages[lockPath];
+      if (
+        expectedPackage?.optional === true &&
+        Array.isArray(expectedPackage.libc) &&
+        expectedPackage.libc.length > 0 &&
+        expectedPackage.libc.every((value) => supportedLibcValues.has(value)) &&
+        actualPackage &&
+        typeof actualPackage === "object" &&
+        !Object.hasOwn(actualPackage, "libc")
+      ) {
+        return [lockPath, { ...actualPackage, libc: [...expectedPackage.libc] }];
+      }
+      return [lockPath, actualPackage];
+    }),
+  );
+}
+
+function assertToolchainLockUnchanged(actualPackages, expectedPackages) {
+  deepStrictEqual(
+    restoreOmittedOptionalLibcMetadata(actualPackages, expectedPackages),
+    expectedPackages,
+    "动态 tarball 安装改变了冻结的 dev 工具链",
+  );
+}
+
+function validateToolchainLockComparison() {
+  const expectedPackages = {
+    "node_modules/tool": {
+      version: "1.2.3",
+      resolved: "https://registry.example/tool-1.2.3.tgz",
+      integrity: "sha512-baseline",
+      optional: true,
+      dependencies: { leaf: "4.5.6" },
+      os: ["linux"],
+      cpu: ["x64"],
+      libc: ["glibc"],
+    },
+  };
+  const metadataOnlyActual = structuredClone(expectedPackages);
+  delete metadataOnlyActual["node_modules/tool"].libc;
+  assertToolchainLockUnchanged(metadataOnlyActual, expectedPackages);
+
+  const rejectedChanges = [];
+  const expectRejected = (label, mutate) => {
+    const driftedPackages = structuredClone(metadataOnlyActual);
+    mutate(driftedPackages);
+    try {
+      assertToolchainLockUnchanged(driftedPackages, expectedPackages);
+    } catch (error) {
+      assert(error?.code === "ERR_ASSERTION", `工具链 lockfile 负例发生非断言错误：${label}`);
+      rejectedChanges.push(label);
+      return;
+    }
+    throw new Error(`工具链 lockfile 负例未被拒绝：${label}`);
+  };
+
+  expectRejected("version", (packages) => {
+    packages["node_modules/tool"].version = "1.2.4";
+  });
+  expectRejected("resolved", (packages) => {
+    packages["node_modules/tool"].resolved = "https://registry.example/tool-1.2.4.tgz";
+  });
+  expectRejected("integrity", (packages) => {
+    packages["node_modules/tool"].integrity = "sha512-drifted";
+  });
+  expectRejected("dependency graph", (packages) => {
+    packages["node_modules/tool"].dependencies.leaf = "4.5.7";
+  });
+  expectRejected("os", (packages) => {
+    packages["node_modules/tool"].os = ["darwin"];
+  });
+  expectRejected("cpu", (packages) => {
+    packages["node_modules/tool"].cpu = ["arm64"];
+  });
+  expectRejected("libc value", (packages) => {
+    packages["node_modules/tool"].libc = ["musl"];
+  });
+  expectRejected("package removal", (packages) => {
+    delete packages["node_modules/tool"];
+  });
+  expectRejected("package addition", (packages) => {
+    packages["node_modules/extra"] = {
+      version: "1.0.0",
+      resolved: "https://registry.example/extra-1.0.0.tgz",
+      integrity: "sha512-extra",
+    };
+  });
+
+  return {
+    acceptedMetadataOnlyChanges: ["optional package omitted libc"],
+    rejectedChanges,
+  };
+}
+
+const toolchainLockCompatibilityChecks = validateToolchainLockComparison();
+
 function run(command, args, options = {}) {
   const result = execFileSync(command, args, {
     cwd: options.cwd ?? rootDir,
@@ -1081,11 +1181,7 @@ async function main() {
     const baselineToolchainPackages = Object.fromEntries(
       Object.entries(toolchainLock.packages).filter(([lockPath]) => lockPath !== ""),
     );
-    deepStrictEqual(
-      finalToolchainPackages,
-      baselineToolchainPackages,
-      "动态 tarball 安装改变了冻结的 dev 工具链",
-    );
+    assertToolchainLockUnchanged(finalToolchainPackages, baselineToolchainPackages);
 
     const consumerB = path.join(tempRoot, "consumer-b");
     await fs.mkdir(consumerB, { recursive: true });
@@ -1209,6 +1305,7 @@ async function main() {
       toolchain: {
         lockfileVersion: toolchainLock.lockfileVersion,
         devDependencies: fixturePackage.devDependencies,
+        compatibilityChecks: toolchainLockCompatibilityChecks,
       },
       pack: {
         filename: packResult.filename,
