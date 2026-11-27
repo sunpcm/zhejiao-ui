@@ -1,8 +1,20 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ACTION_LABEL, PRIORITIES, STATUS_LABEL, STATUS_ORDER } from "../data";
 import { useStore } from "../store";
 import { Dialog, Tag } from "../ui";
 import type { Priority, Status, Ticket } from "../types";
+import "./board.css";
+
+const COMPACT_DETAIL_QUERY = "(max-width: 1099px)";
+
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
+function revealAndFocus(element: HTMLElement) {
+  element.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+  element.focus({ preventScroll: true });
+}
 
 function nextStatus(status: Status): Status | null {
   const index = STATUS_ORDER.indexOf(status);
@@ -30,14 +42,39 @@ export function BoardPage() {
     pushToast,
   } = useStore();
   const [confirming, setConfirming] = useState(false);
+  const [isCompactDetail, setIsCompactDetail] = useState(() =>
+    window.matchMedia(COMPACT_DETAIL_QUERY).matches,
+  );
+  const [compactDetailOpen, setCompactDetailOpen] = useState(false);
   const searchId = useId();
   const priorityId = useId();
+  const detailTitleId = useId();
+  const detailRef = useRef<HTMLElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const ticketRefs = useRef(new Map<string, HTMLButtonElement>());
   const selected = filtered.find((ticket) => ticket.id === selectedId) ?? null;
-  const selectedAnywhere = selectedId;
 
   useEffect(() => {
     document.title = "产品 · 工单台";
   }, []);
+
+  useEffect(() => {
+    const compact = window.matchMedia(COMPACT_DETAIL_QUERY);
+    const syncViewport = () => {
+      setIsCompactDetail(compact.matches);
+      if (!compact.matches) setCompactDetailOpen(false);
+    };
+    compact.addEventListener("change", syncViewport);
+    return () => compact.removeEventListener("change", syncViewport);
+  }, []);
+
+  useEffect(() => {
+    if (!compactDetailOpen) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (detailRef.current) revealAndFocus(detailRef.current);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [compactDetailOpen, selectedId]);
 
   function move(ticket: Ticket, status: Status) {
     const changed = setStatus(ticket.id, status);
@@ -54,153 +91,236 @@ export function BoardPage() {
     if (status) move(ticket, status);
   }
 
+  function openDetail(ticket: Ticket) {
+    select(ticket.id);
+    if (!isCompactDetail) return;
+    if (compactDetailOpen && selectedId === ticket.id && detailRef.current) {
+      revealAndFocus(detailRef.current);
+    }
+    setCompactDetailOpen(true);
+  }
+
+  function returnToBoard() {
+    const ticketId = selectedId;
+    setCompactDetailOpen(false);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const trigger = ticketId ? ticketRefs.current.get(ticketId) : null;
+        if (trigger) {
+          revealAndFocus(trigger);
+          return;
+        }
+        if (searchRef.current) revealAndFocus(searchRef.current);
+      });
+    });
+  }
+
+  function onDetailKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (!isCompactDetail || !compactDetailOpen || event.key !== "Escape" || confirming) return;
+    event.preventDefault();
+    returnToBoard();
+  }
+
   return (
     <>
-      <header className="page-head">
-        <h1>工单台账</h1>
-        <p className="lede">
-          这是产品版面：表格、筛选和改状态靠在一起。点一条工单再改它的状态。筛选和选中会留着，换主题或换版面都不会清掉。
-        </p>
-      </header>
+      <div className={compactDetailOpen ? "board-page is-compact-detail" : "board-page"}>
+        <header className="page-head board-head">
+          <h1>工单台</h1>
+          <p className="lede">按状态推进；点开工单查看记录并处理。</p>
+        </header>
 
-      <div className="filters">
-        <div className="field">
-          <label htmlFor={searchId}>搜索</label>
-          <input
-            id={searchId}
-            value={query}
-            placeholder="编号、标题、位置或受理人"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor={priorityId}>优先级</label>
-          <select
-            id={priorityId}
-            value={priority}
-            onChange={(event) => setPriority(event.target.value as Priority | "全部")}
+        <div className="filters board-filters" role="search" aria-label="筛选工单">
+          <div className="field board-search-field">
+            <label htmlFor={searchId}>搜索</label>
+            <input
+              ref={searchRef}
+              id={searchId}
+              value={query}
+              placeholder="编号、标题、位置或受理人"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+          <div className="field board-priority-field">
+            <label htmlFor={priorityId}>优先级</label>
+            <select
+              id={priorityId}
+              value={priority}
+              onChange={(event) => setPriority(event.target.value as Priority | "全部")}
+            >
+              <option value="全部">全部</option>
+              {PRIORITIES.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            className="btn btn-quiet board-filter-clear"
+            disabled={!query && priority === "全部"}
+            onClick={clearFilters}
           >
-            <option value="全部">全部</option>
-            {PRIORITIES.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+            清除筛选
+          </button>
+          <p className="count board-filter-count" aria-live="polite">
+            当前 <span className="num">{filtered.length}</span> 条
+          </p>
         </div>
-        <button type="button" className="btn btn-quiet" onClick={clearFilters}>
-          清除筛选
-        </button>
-        <p className="count">
-          <span className="num">{filtered.length}</span> 条
-        </p>
-      </div>
 
-      <div className="work">
-        <div className="board">
-          {STATUS_ORDER.map((status) => {
-            const items = filtered.filter((ticket) => ticket.status === status);
-            return (
-              <section key={status} className="column" aria-labelledby={`col-${status}`}>
-                <h2 id={`col-${status}`}>
-                  {STATUS_LABEL[status]}
-                  <span className="num">{items.length}</span>
-                </h2>
-                {items.length === 0 ? (
-                  <p className="empty">这一列还没有工单。</p>
-                ) : (
-                  <div className="column-list">
-                    {items.map((ticket) => (
-                      <button
-                        key={ticket.id}
-                        type="button"
-                        className={ticket.id === selectedAnywhere ? "ticket is-selected" : "ticket"}
-                        aria-pressed={ticket.id === selectedAnywhere}
-                        onClick={() => select(ticket.id)}
-                      >
-                        <span className="ticket-id num">{ticket.id}</span>
-                        <span className="ticket-title">{ticket.title}</span>
-                        <span className="ticket-meta">
-                          {ticket.place} · {ticket.owner}
-                        </span>
-                        <Tag priority={ticket.priority}>{ticket.priority}</Tag>
-                      </button>
-                    ))}
+        <div className="work board-work">
+          <div className="board">
+            {STATUS_ORDER.map((status) => {
+              const items = filtered.filter((ticket) => ticket.status === status);
+              return (
+                <section
+                  key={status}
+                  className={items.length === 0 ? "column is-empty" : "column"}
+                  aria-labelledby={`col-${status}`}
+                >
+                  <h2 id={`col-${status}`}>
+                    <span>{STATUS_LABEL[status]}</span>
+                    <span className="num" aria-label={`${items.length} 条`}>
+                      {items.length}
+                    </span>
+                  </h2>
+                  {items.length === 0 ? (
+                    <p className="empty">暂无工单</p>
+                  ) : (
+                    <div className="column-list">
+                      {items.map((ticket) => (
+                        <button
+                          key={ticket.id}
+                          ref={(node) => {
+                            if (node) ticketRefs.current.set(ticket.id, node);
+                            else ticketRefs.current.delete(ticket.id);
+                          }}
+                          type="button"
+                          className={ticket.id === selectedId ? "ticket is-selected" : "ticket"}
+                          data-ticket-id={ticket.id}
+                          aria-pressed={ticket.id === selectedId}
+                          aria-controls={
+                            isCompactDetail && !compactDetailOpen
+                              ? undefined
+                              : `${detailTitleId}-detail`
+                          }
+                          onClick={() => openDetail(ticket)}
+                        >
+                          <span className="ticket-topline">
+                            <span className="ticket-id num">{ticket.id}</span>
+                            <Tag priority={ticket.priority}>{ticket.priority}</Tag>
+                          </span>
+                          <span className="ticket-title">{ticket.title}</span>
+                          <span className="ticket-meta">
+                            <span>
+                              <span className="vh">负责人 </span>
+                              {ticket.owner}
+                            </span>
+                            <span aria-hidden="true"> · </span>
+                            <span>{ticket.place}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+
+          {!isCompactDetail || compactDetailOpen ? (
+            <aside
+              ref={detailRef}
+              id={`${detailTitleId}-detail`}
+              className="detail board-detail"
+              aria-live="polite"
+              aria-labelledby={detailTitleId}
+              tabIndex={-1}
+              onKeyDown={onDetailKeyDown}
+            >
+              <button
+                type="button"
+                className="btn btn-quiet detail-back"
+                onClick={returnToBoard}
+              >
+                <span aria-hidden="true">←</span> 返回工单列表
+              </button>
+              {selected ? (
+                <>
+                  <div className="detail-heading">
+                    <div className="detail-status-line">
+                      <span className="detail-kicker num">{selected.id}</span>
+                      <Tag status={selected.status}>{STATUS_LABEL[selected.status]}</Tag>
+                    </div>
+                    <h2 id={detailTitleId}>{selected.title}</h2>
+                    <p className="detail-summary">{selected.summary}</p>
                   </div>
-                )}
-              </section>
-            );
-          })}
+                  <dl className="meta detail-meta">
+                    <div>
+                      <dt>位置</dt>
+                      <dd>{selected.place}</dd>
+                    </div>
+                    <div>
+                      <dt>负责人</dt>
+                      <dd>{selected.owner}</dd>
+                    </div>
+                    <div>
+                      <dt>优先级</dt>
+                      <dd>
+                        <Tag priority={selected.priority}>{selected.priority}</Tag>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>更新</dt>
+                      <dd>{selected.updated}</dd>
+                    </div>
+                  </dl>
+                  {selected.status === "done" ? (
+                    <p className="section-note">这条已经关闭，记录仍留在台账里。</p>
+                  ) : null}
+                  <div className="detail-actions">
+                    <p className="detail-action-label">下一步</p>
+                    <div className="row">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        disabled={selected.status === "done"}
+                        onClick={() => requestAdvance(selected)}
+                      >
+                        {ACTION_LABEL[selected.status]}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled={selected.status === "todo"}
+                        onClick={() => {
+                          const status = prevStatus(selected.status);
+                          if (status) move(selected, status);
+                        }}
+                      >
+                        退回
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="detail-empty">
+                  <h2 id={detailTitleId}>处理记录</h2>
+                  <p className="section-note">
+                    {selectedId
+                      ? "这条工单被当前筛选隐藏了。可以先清除筛选，再继续处理。"
+                      : "从看板选择一条工单。"}
+                  </p>
+                  {selectedId ? (
+                    <button type="button" className="btn btn-secondary" onClick={clearFilters}>
+                      清除筛选
+                    </button>
+                  ) : null}
+                </div>
+              )}
+            </aside>
+          ) : null}
         </div>
-
-        <aside className="detail" aria-live="polite">
-          {selected ? (
-            <>
-              <p className="detail-kicker num">{selected.id}</p>
-              <h2>{selected.title}</h2>
-              <p className="detail-summary">{selected.summary}</p>
-              <dl className="meta">
-                <div>
-                  <dt>位置</dt>
-                  <dd>{selected.place}</dd>
-                </div>
-                <div>
-                  <dt>受理人</dt>
-                  <dd>{selected.owner}</dd>
-                </div>
-                <div>
-                  <dt>优先级</dt>
-                  <dd>
-                    <Tag priority={selected.priority}>{selected.priority}</Tag>
-                  </dd>
-                </div>
-                <div>
-                  <dt>状态</dt>
-                  <dd>
-                    <Tag status={selected.status}>{STATUS_LABEL[selected.status]}</Tag>
-                  </dd>
-                </div>
-                <div>
-                  <dt>更新</dt>
-                  <dd>{selected.updated}</dd>
-                </div>
-              </dl>
-              {selected.status === "done" ? (
-                <p className="section-note">这条已经关闭，记录仍留在台账里。</p>
-              ) : null}
-              <div className="row">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={selected.status === "done"}
-                  onClick={() => requestAdvance(selected)}
-                >
-                  {ACTION_LABEL[selected.status]}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={selected.status === "todo"}
-                  onClick={() => {
-                    const status = prevStatus(selected.status);
-                    if (status) move(selected, status);
-                  }}
-                >
-                  退回
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2>处理记录</h2>
-              <p className="section-note">
-                {selectedId && !selected
-                  ? "这条工单被筛选藏起来了。清除筛选就能看到它。"
-                  : "选一条工单，再改它的状态。"}
-              </p>
-            </>
-          )}
-        </aside>
       </div>
 
       <Dialog

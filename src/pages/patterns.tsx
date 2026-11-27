@@ -34,7 +34,8 @@ export function PatternsPage() {
   const [draft, setDraft] = useState(
     "待处理：东门读卡器无心跳，已改人工核验。下一步：白天检查控制器供电。",
   );
-  const [formNote, setFormNote] = useState("");
+  const [chatNote, setChatNote] = useState("");
+  const [draftNote, setDraftNote] = useState("");
 
   useEffect(() => {
     document.title = "产品样张 · 折角界面实验室";
@@ -42,14 +43,15 @@ export function PatternsPage() {
 
   function retryLocalScenario() {
     setScenario("normal");
-    setFormNote("");
+    setChatNote("");
+    setDraftNote("");
   }
 
   function submitChat(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = chatText.trim();
     if (!text) {
-      setFormNote("先写一句要发给本地样例的内容。");
+      setChatNote("先写一句要发给本地样例的内容。");
       return;
     }
     setMessages((current) => [
@@ -63,20 +65,20 @@ export function PatternsPage() {
     ]);
     setChatText("");
     if (scenario === "empty") setScenario("normal");
-    setFormNote("本地消息已加入对话。");
+    setChatNote("本地消息已加入对话。");
   }
 
   function createLocalDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim() || !prompt.trim()) {
-      setFormNote("标题和创作要求都写一点，才能生成本地样例。");
+      setDraftNote("标题和创作要求都写一点，才能生成本地样例。");
       return;
     }
     setDraft(
       `《${title.trim()}》\n\n${prompt.trim()}\n\n这是一份本地固定样例，用来检查标题、正文、状态和操作层级。`,
     );
     if (scenario === "empty") setScenario("normal");
-    setFormNote("已生成本地草稿；刷新页面会恢复样例数据。");
+    setDraftNote("已生成本地草稿；刷新页面会恢复样例数据。");
   }
 
   const blocked = scenario === "loading" || scenario === "error";
@@ -85,11 +87,9 @@ export function PatternsPage() {
     <>
       <header className="page-head pattern-head">
         <div>
-          <p className="kicker num">产品样张 · LOCAL ONLY</p>
-          <h1>把同一套基础放进真实产品结构</h1>
-          <p className="lede">
-            这里并排检查对话与创作工作区。主题、明暗和版面仍由页眉控制；两块样张共用 token、状态和控件规则。
-          </p>
+          <p className="kicker">产品样张</p>
+          <h1>对话与创作工作区</h1>
+          <p className="lede">检查消息阅读、输入操作与草稿预览在同一套主题和版面里是否清楚。</p>
         </div>
         <div className="field pattern-scenario">
           <label htmlFor={scenarioId}>场景状态</label>
@@ -99,7 +99,8 @@ export function PatternsPage() {
             onChange={(event) => {
               const next = event.target.value as Scenario;
               setScenario(next);
-              setFormNote("");
+              setChatNote("");
+              setDraftNote("");
             }}
           >
             {SCENARIOS.map((item) => (
@@ -111,18 +112,20 @@ export function PatternsPage() {
         </div>
       </header>
 
-      <p className="notice" role="note">
-        <strong>本地演示：</strong>两块样张都使用固定样例数据。
-      </p>
+      <aside className="notice pattern-boundary" role="note">
+        <strong>固定数据</strong>
+        <span className="sample-help">
+          消息、生成与重试只在本页完成，不连接聊天或模型服务。
+        </span>
+      </aside>
 
       <div className="pattern-grid" data-scenario={scenario}>
-        <section className="sample panel" aria-labelledby="echotalk-heading">
+        <section className="sample sample-chat panel" aria-labelledby="echotalk-heading">
           <header className="sample-head">
             <div>
-              <p className="sample-kicker">EchoTalk · 对话</p>
-              <h2 id="echotalk-heading">夜班交接助手</h2>
+              <p className="sample-kicker">EchoTalk · 消息</p>
+              <h2 id="echotalk-heading">交接对话</h2>
             </div>
-            <span className="sample-mark">本地状态</span>
           </header>
 
           {scenario === "empty" ? (
@@ -160,9 +163,14 @@ export function PatternsPage() {
                 <ol className="message-list">
                   {messages.map((message) => (
                     <li key={message.id} data-from={message.from}>
-                      <span className="message-author">
-                        {message.from === "me" ? "我" : "EchoTalk"}
-                      </span>
+                      <div className="message-meta">
+                        <span className="message-avatar" aria-hidden="true">
+                          {message.from === "me" ? "我" : "助"}
+                        </span>
+                        <span className="message-author">
+                          {message.from === "me" ? "我" : "EchoTalk"}
+                        </span>
+                      </div>
                       <p>{message.text}</p>
                     </li>
                   ))}
@@ -181,8 +189,10 @@ export function PatternsPage() {
                   <button type="submit" className="btn btn-primary">
                     发送本地消息
                   </button>
-                  <span className="sample-help">固定样例回应</span>
                 </div>
+                <p className="sample-feedback form-feedback" role="status" aria-live="polite">
+                  {chatNote}
+                </p>
               </form>
             </div>
           ) : (
@@ -203,13 +213,12 @@ export function PatternsPage() {
           )}
         </section>
 
-        <section className="sample panel" aria-labelledby="nexty-heading">
+        <section className="sample sample-creation panel" aria-labelledby="nexty-heading">
           <header className="sample-head">
             <div>
-              <p className="sample-kicker">Nexty · 创作工作区</p>
-              <h2 id="nexty-heading">交接说明草稿</h2>
+              <p className="sample-kicker">Nexty · 创作</p>
+              <h2 id="nexty-heading">交接草稿</h2>
             </div>
-            <span className="sample-mark">本地草稿</span>
           </header>
 
           {scenario === "empty" ? (
@@ -263,24 +272,27 @@ export function PatternsPage() {
                   onChange={(event) => setPrompt(event.target.value)}
                 />
               </div>
-              <button type="submit" className="btn btn-primary" disabled={blocked}>
-                生成本地草稿
-              </button>
+              <div className="creation-actions">
+                <button type="submit" className="btn btn-primary" disabled={blocked}>
+                  生成本地草稿
+                </button>
+              </div>
+              <p className="sample-feedback form-feedback" role="status" aria-live="polite">
+                {draftNote}
+              </p>
             </form>
-            <div className="draft-preview" aria-live="polite">
-              <p className="sample-kicker">草稿预览</p>
+            <section className="draft-preview" aria-live="polite">
+              <div className="draft-preview-head">
+                <p className="sample-kicker">草稿预览</p>
+              </div>
               {scenario === "normal" ? <pre>{draft}</pre> : null}
               {scenario === "empty" ? <p>生成后会在这里显示固定样例。</p> : null}
               {scenario === "loading" ? <span className="skeleton" /> : null}
               {scenario === "error" ? <p>预览区正在等待恢复动作。</p> : null}
-            </div>
+            </section>
           </div>
         </section>
       </div>
-
-      <p className="sample-feedback" role="status">
-        {formNote}
-      </p>
     </>
   );
 }

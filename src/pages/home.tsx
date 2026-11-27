@@ -1,73 +1,133 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { SURFACES, THEMES } from "../data";
+import { STATUS_LABEL, SURFACES, THEMES, TICKETS } from "../data";
 import { useStore } from "../store";
 import { useTheme } from "../theme";
 import type { ThemeId } from "../types";
+import "./home.css";
+
+const featuredTicket = TICKETS.find((ticket) => ticket.id === "GD-1079") ?? TICKETS[0];
+const featuredTitleLines = splitTitle(featuredTicket.title);
+
+function splitTitle(title: string) {
+  const characters = Array.from(title);
+  if (characters.length < 7) return [title];
+
+  const midpoint = Math.ceil(characters.length / 2);
+  return [characters.slice(0, midpoint).join(""), characters.slice(midpoint).join("")];
+}
 
 export function HomePage() {
-  const { theme, scheme, surface, setTheme } = useTheme();
+  const { theme, scheme, setTheme } = useTheme();
   const { pushToast } = useStore();
-  const current = THEMES.find((item) => item.id === theme) ?? THEMES[0];
-  const surfaceName = SURFACES.find((item) => item.id === surface)?.name ?? "产品";
   const schemeName = scheme === "dark" ? "深色" : "浅色";
 
   useEffect(() => {
-    document.title = "说明 · 工单台";
+    document.title = "折角界面样本 · 工单台";
   }, []);
 
   function applyTheme(id: ThemeId, name: string) {
     if (id === theme) return;
     setTheme(id);
-    pushToast(`已换成${name}，${schemeName}。样张本身保持浅色，整页已经换过去。`);
+    pushToast(`已换成${name}，当前为${schemeName}。`);
   }
 
   return (
-    <>
-      <div className="home-top">
-        <div className="home-copy">
-          <h1>一套可带走的个人 UI 基础</h1>
-          <p className="lede">
-            <span className="drop">这</span>
-            <span className="lede-body">
-              里用青格、刊次、硬边三套可比较方向验证 token、中文排版、密度和交互状态。工单台是产品样张，不是仓库的最终定位；对话与创作工作区在
-              <Link to="/patterns">产品样张</Link>
-              继续检查，工单台账在<Link to="/product">产品</Link>。
-            </span>
-          </p>
-          <p className="now">
-            当前是{current.name}，{schemeName}，{surfaceName}。
-          </p>
+    <div className="home">
+      <section className="home-hero" aria-labelledby="home-title">
+        <div className="home-hero-copy">
+          <p className="home-kicker">折角界面样本</p>
+          <h1 id="home-title">
+            同一张工单，
+            <span>三种界面。</span>
+          </h1>
+          <p className="home-intro">选定主题，内容与操作留在原处。</p>
+          <div className="home-hero-actions">
+            <Link className="home-primary-link" to="/product">
+              进入工单台
+              <span aria-hidden="true">↗</span>
+            </Link>
+            <a className="home-compare-link" href="#themes">
+              比较主题
+              <span aria-hidden="true">↓</span>
+            </a>
+          </div>
         </div>
-        <blockquote className="pull">
-          <p>同一条工单，在三套界面里都要一样好找、一样好改。</p>
-        </blockquote>
-      </div>
 
-      <section className="block" aria-labelledby="spec-heading">
-        <h2 id="spec-heading">样张</h2>
-        <p className="section-note">三块都固定为各自的浅色，方便对照。整页的深色用页眉右侧切换。</p>
-        <div className="specimen-row">
+        <div className="home-art">
+          <div className="home-fold">
+            <span className="home-fold-shadow" />
+            <span className="home-fold-base" />
+            <span className="home-fold-front" />
+            <span className="home-fold-face home-fold-face-left" />
+            <span className="home-fold-face home-fold-face-top" />
+            <span className="home-fold-corner" />
+            <span className="home-fold-crease" />
+            <div className="home-cover">
+              <div className="home-cover-meta">
+                <span>{featuredTicket.id}</span>
+                <span>{featuredTicket.priority}</span>
+              </div>
+              <span className="home-cover-rule" aria-hidden="true" />
+              <p className="home-cover-title">
+                {featuredTitleLines.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </p>
+              <div className="home-cover-foot">
+                <span className="home-cover-status">{STATUS_LABEL[featuredTicket.status]}</span>
+                <span className="home-cover-owner">
+                  {featuredTicket.owner}
+                  <span className="home-cover-updated">{featuredTicket.updated}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="home-themes" id="themes" aria-labelledby="home-themes-title">
+        <header className="home-section-head">
+          <h2 id="home-themes-title">主题样张</h2>
+          <p>固定浅色对照，选择后整页切换。</p>
+        </header>
+
+        <div className="home-specimen-grid">
           {THEMES.map((item) => (
             <article
               key={item.id}
-              className={`specimen specimen-${item.id}`}
+              className="home-specimen"
               data-zj-theme={item.id}
               data-zj-scheme="light"
               data-current={theme === item.id ? "true" : "false"}
+              aria-label={`${item.name}主题样张`}
             >
-              <p className="spec-index">{item.index}</p>
-              <h3>{item.name}</h3>
-              <p className="spec-words">{item.words}</p>
-              <div className="spec-sheet">
-                <p className="spec-id">GD-1079</p>
-                <p className="spec-title">监控时间不同步</p>
-                <p className="spec-copy">地库摄像头快了六分钟，回放对不上门禁。</p>
-                <p className="spec-tag">紧急</p>
+              <header className="home-specimen-head">
+                <div className="home-specimen-identity">
+                  <h3>{item.name}</h3>
+                  <p>{item.words}</p>
+                </div>
+                {theme === item.id ? <span className="home-selected">当前</span> : null}
+              </header>
+
+              <div className="home-ticket">
+                <div className="home-ticket-meta">
+                  <span>{featuredTicket.id}</span>
+                  <span className="home-ticket-priority">{featuredTicket.priority}</span>
+                </div>
+                <h4>{featuredTicket.title}</h4>
+                <p>{featuredTicket.summary}</p>
+                <div className="home-ticket-foot">
+                  <span>{STATUS_LABEL[featuredTicket.status]}</span>
+                  <span>
+                    {featuredTicket.owner} · {featuredTicket.updated}
+                  </span>
+                </div>
               </div>
+
               <button
                 type="button"
-                className="spec-btn"
+                className="home-specimen-action"
                 aria-pressed={theme === item.id}
                 onClick={() => applyTheme(item.id, item.name)}
               >
@@ -78,40 +138,24 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="block" aria-labelledby="surface-heading">
-        <h2 id="surface-heading">版面</h2>
-        <p className="section-note">
-          版面管疏密和信息结构，不管颜色和字体。文档里的建议搭配只是提示，这里不锁定。
-        </p>
-        <ol className="surface-list">
+      <section className="home-surfaces" aria-labelledby="home-surfaces-title">
+        <header className="home-section-head">
+          <h2 id="home-surfaces-title">版面目录</h2>
+          <p>颜色与字体随主题，信息节奏随版面。</p>
+        </header>
+
+        <nav className="home-surface-list" aria-label="版面入口">
           {SURFACES.map((item) => (
-            <li key={item.id}>
-              <Link to={item.path}>{item.name}</Link>
-              <span>{item.line}</span>
-            </li>
+            <Link key={item.id} className="home-surface-link" to={item.path}>
+              <span className="home-surface-name">{item.name}</span>
+              <span className="home-surface-line">{item.line}</span>
+              <span className="home-surface-arrow" aria-hidden="true">
+                ↗
+              </span>
+            </Link>
           ))}
-        </ol>
+        </nav>
       </section>
-
-      <section className="block" aria-labelledby="trait-heading">
-        <h2 id="trait-heading">各自锁死</h2>
-        <ol className="traits">
-          <li>
-            <span className="trait-name">青格</span>
-            <span>克制、清晰、网格、当代。分层靠短阴影和明度差，青绿只点在链接、主按钮和焦点上。</span>
-          </li>
-          <li>
-            <span className="trait-name">刊次</span>
-            <span>排版、印刷、权威、冷静。分层靠栏、线和纸的深浅，朱红只画规则和主动作。</span>
-          </li>
-          <li>
-            <span className="trait-name">硬边</span>
-            <span>硬、直白、高对比、当代。三像素实线，再加一块不模糊的偏移阴影。</span>
-          </li>
-        </ol>
-      </section>
-
-      <p className="colophon">依据和禁令写在仓库的设计说明里。这个页面只保留能点、能改、能对照的部分。</p>
-    </>
+    </div>
   );
 }
