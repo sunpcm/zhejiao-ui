@@ -49,10 +49,14 @@ export function BoardPage() {
   const searchId = useId();
   const priorityId = useId();
   const detailTitleId = useId();
+  const emptyTitleId = useId();
   const detailRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const ticketRefs = useRef(new Map<string, HTMLButtonElement>());
   const selected = filtered.find((ticket) => ticket.id === selectedId) ?? null;
+  const searchTerm = query.trim();
+  const hasFilters = searchTerm !== "" || priority !== "全部";
+  const noResults = hasFilters && filtered.length === 0;
 
   useEffect(() => {
     document.title = "产品 · 工单台";
@@ -121,9 +125,16 @@ export function BoardPage() {
     returnToBoard();
   }
 
+  function clearBoardFilters() {
+    clearFilters();
+    searchRef.current?.focus();
+  }
+
   return (
     <>
-      <div className={compactDetailOpen ? "board-page is-compact-detail" : "board-page"}>
+      <div
+        className={`board-page${compactDetailOpen && !noResults ? " is-compact-detail" : ""}${noResults ? " has-no-results" : ""}`}
+      >
         <header className="page-head board-head">
           <h1>工单台</h1>
           <p className="lede">按状态推进；点开工单查看记录并处理。</p>
@@ -155,22 +166,36 @@ export function BoardPage() {
               ))}
             </select>
           </div>
-          <button
-            type="button"
-            className="btn btn-quiet board-filter-clear"
-            disabled={!query && priority === "全部"}
-            onClick={clearFilters}
-          >
-            清除筛选
-          </button>
-          <p className="count board-filter-count" aria-live="polite">
+          {!noResults && (
+            <button
+              type="button"
+              className="btn btn-quiet board-filter-clear"
+              disabled={!query && priority === "全部"}
+              onClick={clearBoardFilters}
+            >
+              清除筛选
+            </button>
+          )}
+          <p className="count board-filter-count" aria-live="polite" aria-atomic="true">
             当前 <span className="num">{filtered.length}</span> 条
           </p>
         </div>
 
         <div className="work board-work">
           <div className="board">
-            {STATUS_ORDER.map((status) => {
+            {noResults ? (
+              <section className="board-empty" aria-labelledby={emptyTitleId}>
+                <h2 id={emptyTitleId}>没有符合条件的工单</h2>
+                <p>
+                  {searchTerm
+                    ? `未找到与「${searchTerm}」匹配${priority !== "全部" ? `且优先级为「${priority}」` : ""}的记录。`
+                    : `未找到优先级为「${priority}」的工单。`}
+                </p>
+                <button type="button" className="btn btn-primary" onClick={clearBoardFilters}>
+                  清除筛选
+                </button>
+              </section>
+            ) : STATUS_ORDER.map((status) => {
               const items = filtered.filter((ticket) => ticket.status === status);
               return (
                 <section
@@ -228,7 +253,7 @@ export function BoardPage() {
             })}
           </div>
 
-          {!isCompactDetail || compactDetailOpen ? (
+          {!noResults && (!isCompactDetail || compactDetailOpen) ? (
             <aside
               ref={detailRef}
               id={`${detailTitleId}-detail`}
@@ -307,12 +332,12 @@ export function BoardPage() {
                 <div className="detail-empty">
                   <h2 id={detailTitleId}>处理记录</h2>
                   <p className="section-note">
-                    {selectedId
+                    {selectedId && hasFilters
                       ? "这条工单被当前筛选隐藏了。可以先清除筛选，再继续处理。"
                       : "从看板选择一条工单。"}
                   </p>
-                  {selectedId ? (
-                    <button type="button" className="btn btn-secondary" onClick={clearFilters}>
+                  {selectedId && hasFilters ? (
+                    <button type="button" className="btn btn-secondary" onClick={clearBoardFilters}>
                       清除筛选
                     </button>
                   ) : null}
