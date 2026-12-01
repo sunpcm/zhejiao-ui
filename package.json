@@ -27,7 +27,8 @@
     "check": "npm run build && npm run test:browser && npm run test:theme-package",
     "preview": "vite preview --port 4173 --strictPort",
     "test:browser": "playwright test",
-    "test:theme-package": "node scripts/theme-package/verify.mjs"
+    "test:theme-package": "node scripts/theme-package/verify.mjs",
+    "check:figma": "node scripts/figma/check.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

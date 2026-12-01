@@ -64,6 +64,19 @@ Playwright 默认使用隔离端口 `5175`，并禁止复用已存在服务；�
 
 主题包验证默认把 JSON、截图等可回读证据写到仓内已忽略的 `test-results/theme-package/`，临时安装树随后清理；可用 `ZJ_EVIDENCE_DIR` 指定独立报告目录。缺失 export、adapter selector 或关键 echotalk role 的负例会让主消费者构建或浏览器检查失败。
 
+### 青格 CSS ↔ Figma 语义色对照
+
+```bash
+npx playwright install chromium             # 首次使用（已有 Chromium 可跳过）
+npm run check:figma                         # 默认：scripts/figma/qingge.snapshot.json
+npm run check:figma -- /path/to/live.json    # 任意新导出
+node --test scripts/figma/check.test.mjs       # 定向回归
+```
+
+默认快照来自 2026-12-01 的 Figma 实际只读导出。命令对照 canonical `packages/theme/tokens.css`，在离线空白页按青格浅/深属性读取 Chromium 实际计算样式，检查固定 22 个角色（共 44 项），由浏览器解析继承、别名及 CSS 级联。缺项、缺模式、陌生快照键、无效/透明色或差值均非零退出。不检查其他主题、透明色、渐变、字体或扩展角色；不加入 `npm run check`，复用已有 Playwright Chromium，不启动服务、不联网。
+
+**刷新真实 Figma 快照（只读）：** 在 Figma MCP 的 `use_figma` 中选中实际青格源设计文件（传入其 fileKey），将 [scripts/figma/export-readonly.js](scripts/figma/export-readonly.js) 整段作为 `code` 执行。它仅按「青格 · 语义色」集合的变量 ID 逐项读取「浅色」「深色」模式，按 `codeSyntax.WEB` 中的 `var(--zj-...)` 映射，直接将不透明 RGBA 转为六位十六进制；别名、非不透明色、缺失/重复映射均报错，不修改 Figma。将返回的对象本身保存为 JSON（形如 `{"light":{"--zj-...":"#rrggbb"},"dark":{"--zj-...":"#rrggbb"}}`，不含 MCP 外层包装），运行上面的新导出命令。确认设计版本及差异后，可将真实导出复制为 `scripts/figma/qingge.snapshot.json`，再运行默认命令；禁止用 CSS 反向生成设计快照。
+
 ## 主题状态
 
 没有有效存储时默认使用青格与产品版面，明暗模式为“系统”。启动脚本先给出合法的预渲染属性，React 随后接管同一状态。用户选择显式浅色或深色时持久化该选择；选择“系统”会重新跟随媒体变化。存储被拒绝或数据无效时会安全回到默认，不产生非法主题属性。
