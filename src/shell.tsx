@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { SURFACES, THEMES } from "./data";
 import { useStore } from "./store";
@@ -11,7 +11,6 @@ const SCHEMES: { id: SchemeMode; name: string }[] = [
   { id: "dark", name: "深色" },
 ];
 
-const SURFACE_PATHS = new Set(SURFACES.map((item) => item.path));
 const PATH_SURFACES = new Map(SURFACES.map((item) => [item.path, item.id]));
 
 export function Shell() {
@@ -25,9 +24,11 @@ export function Shell() {
   const schemeName = scheme === "dark" ? "深色" : "浅色";
   const themeName = THEMES.find((item) => item.id === theme)?.name ?? "青格";
   const surfaceName = SURFACES.find((item) => item.id === surface)?.name ?? "产品";
-  const routeSurface = PATH_SURFACES.get(location.pathname);
+  // 与 index.html 的首帧脚本及 Router 的路径匹配保持一致。
+  const pathname = location.pathname.replace(/\/+$/, "").toLowerCase();
+  const routeSurface = PATH_SURFACES.get(pathname);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (routeSurface && routeSurface !== surface) {
       setSurface(routeSurface);
     }
@@ -66,19 +67,14 @@ export function Shell() {
   function chooseScheme(id: SchemeMode, name: string) {
     if (id === schemeMode) return;
     setSchemeMode(id);
-    const themeName = THEMES.find((item) => item.id === theme)?.name ?? "青格";
-    const detail = id === "system" ? `跟随系统（当前${schemeName}）` : name;
-    pushToast(`已换成${themeName}，${detail}。`);
+    pushToast(id === "system" ? "明暗已跟随系统。" : `已换成${themeName}，${name}。`);
   }
 
   function chooseSurface(id: Surface, name: string, path: string) {
-    if (id === surface) {
-      if (SURFACE_PATHS.has(location.pathname) && location.pathname !== path) navigate(path);
-      return;
-    }
-    setSurface(id);
+    if (id === surface) return;
+    if (routeSurface || pathname === "/board") navigate(path);
+    else setSurface(id);
     pushToast(`版面已换成${name}。主题没变。`);
-    if (SURFACE_PATHS.has(location.pathname) || location.pathname === "/board") navigate(path);
   }
 
   return (

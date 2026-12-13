@@ -1,8 +1,25 @@
 # 接入说明
 
-本仓库提供独立的 CSS-only 包 `@sunpcm/zhejiao-theme@0.1.0`、公开 token 和两份 opt-in adapter。包当前为 `private: true`、`UNLICENSED`，只通过本地 tarball 验证，没有发布到 registry，也没有完成任何目标仓库集成。接入时先确认目标仓的实际入口、导入顺序和主题状态所有权，再按获批阶段固定 tarball 与 lockfile。
+本仓库提供独立的 CSS-only 包 `@sunpcm/zhejiao-theme@0.2.0`、公开 token、可选 `profiles.css` 和两份 opt-in adapter。包当前为 `private: true`、`UNLICENSED`，只通过本地 tarball 验证，没有发布到 registry，也没有完成任何目标仓库集成。接入时先确认目标仓的实际入口、导入顺序和主题状态所有权，再按获批阶段固定 tarball 与 lockfile。
 
-针对 echotalk / Nexty 实际源码的缺口、推荐分发方式与分阶段验收，见 [适配方案](ADOPTION-PLAN.md)。下文是接线示意；主题映射和生产启用范围以适配方案中的阶段决定为准。
+针对 echotalk / Nexty 实际源码的缺口、推荐分发方式与分阶段验收，见 [适配方案](ADOPTION-PLAN.md)。下文宿主情况来自 2026-11-21 的源码评估，实施前重新验证。新建独立项目可直接用 [starter](QUICKSTART.md)。
+
+## 从本地包开始
+
+在折角仓根目录打包。将生成的 `sunpcm-zhejiao-theme-0.2.0.tgz` 连同来源提交与内容哈希交给已授权的应用项目。
+
+```bash
+artifact_dir="$(mktemp -d)"
+npm pack ./packages/theme --offline --ignore-scripts --pack-destination "$artifact_dir"
+printf '%s\n' "$artifact_dir"
+```
+
+在使用 npm 的应用项目中，将该压缩包放入项目内的 `vendor/`，再从应用根目录执行以下命令。保留压缩包和更新后的依赖清单、锁文件，核对 `file:vendor/...` 与完整性。已有应用的其他依赖可能需要联网。
+
+```bash
+npm install --ignore-scripts ./vendor/sunpcm-zhejiao-theme-0.2.0.tgz
+npm ls @sunpcm/zhejiao-theme --depth=0
+```
 
 ## 共同前提
 
@@ -14,6 +31,7 @@
 
 - `data-zj-theme`：`qingge | kanci | yingbian`
 - `data-zj-scheme`：最终生效的 `light | dark`
+- `data-surface` 可选 `reading | product | infra`，在 `tokens.css` 之后加载 `profiles.css` 时提供[三档排版与密度变量](../DESIGN.md)。同页可分区消费，嵌套主题节点显式重复所需版面。
 - `data-zj-adapter`：`echotalk | nexty`，只有目标适配器需要
 
 模式偏好 `system | light | dark` 属于应用状态。若应用提供模式选择，可额外映射 `data-zj-scheme-mode`，但 `tokens.css` 本身不监听媒体查询。
@@ -48,7 +66,7 @@ echotalk 已有的 `data-theme="warm|cool|dark"` 继续由目标应用拥有。�
 >
 ```
 
-由目标应用的状态桥接函数生成视觉和最终模式；不要简单把字符串 `dark` 写进 `data-zj-theme`。warm/cool 的正式映射尚未裁定，开发预览策略见适配方案。下面只展示应用确定映射后的属性写入：
+由目标应用的状态桥接函数生成视觉和最终模式；不要简单把字符串 `dark` 写进 `data-zj-theme`。[当前样例与试用](FIGMA.md)中 `cool` 为青格浅色，`dark` 为青格深色，`warm` 保留暖色近似样本。旧 `warm` 投影是过往预览提案。正式产品映射待定，未迁移持久化，未新增偏好。下面只展示应用确定映射后的属性写入：
 
 ```ts
 root.dataset.zjTheme = selectedVisual; // qingge | kanci | yingbian
@@ -85,7 +103,7 @@ Nexty 的 shadcn 变量映射位于 `packages/theme/adapters/nexty.css`：
 - 弱化：`--muted` 是背景，`--muted-foreground` 是文字
 - 选中：`--accent`、`--accent-foreground`
 - 危险与边界：`--destructive`、`--destructive-foreground`、`--border`、`--input`、`--ring`
-- `--sidebar-*` 与 chart 变量
+- `--sidebar-*` 与分类色 `--chart-1` 至 `--chart-5`。后者分别取 `--zj-chart-1` 至 `--zj-chart-5`，图例和线型仍由业务提供
 
 绝对不要把 `--muted` 当文字色，也不要把 `--muted-foreground` 当表面色。
 
@@ -127,6 +145,7 @@ Nexty 的 shadcn 变量映射位于 `packages/theme/adapters/nexty.css`：
 import "@sunpcm/niu-ui/styles.css";
 import "./styles/globals.css";
 import "@sunpcm/zhejiao-theme/tokens.css";
+import "@sunpcm/zhejiao-theme/profiles.css"; // 可选
 import "@sunpcm/zhejiao-theme/adapters/nexty.css";
 ```
 
@@ -134,19 +153,13 @@ import "@sunpcm/zhejiao-theme/adapters/nexty.css";
 
 本仓消费者回归把新包与旧入口完全分开：主消费者只安装并导入 `@sunpcm/zhejiao-theme`，同时断言 production 闭包中没有 React、router 或其他子依赖；旧 `zhejiao-ui` exports 由另一个只安装根包的消费者验证。两份 CSS 不会同时加载到同一 DOM，以免旧入口掩盖新包错误。
 
-若目标应用选择复制文件，可直接使用：
-
-- `packages/theme/tokens.css` → `apps/web/src/styles/zhejiao-tokens.css`
-- `packages/theme/adapters/nexty.css` → `apps/web/src/styles/zhejiao-nexty.css`
-- `packages/theme/adapters/echotalk.css` → echotalk 对应样式目录中的 `zhejiao-echotalk.css`
-
-复制后把这两个 import 路径替换为目标文件；保持先加载宿主主题与 globals，再加载 token 与 adapter。
+EchoTalk 只需把上述宿主入口换成自己的样式，并将最后一项换为 `@sunpcm/zhejiao-theme/adapters/echotalk.css`。直接使用公开变量的新项目无需 adapter。保留单一包来源，不复制实验室 CSS。
 
 验证时至少检查：
 
 - 目标 root 与 body portal 的计算颜色来自同一 token scope；
 - `.dark`、next-themes 或 `data-theme` 切换后，公开属性与最终 scheme 一致；
-- 普通与选中态弱化文字分别达到设计底线；
+- 普通与选中态弱化文字分别达到设计底线。选中容器内控件显式消费 `--zj-color-focus-on-selected`、`--zj-color-border-on-selected`，用实际相邻底色验证。
 - Tailwind 工具类能解析完整颜色，不出现无效 `hsl(oklch(...))`；
 - 目标应用原有持久化、媒体监听清理和服务端首屏没有回归。
 

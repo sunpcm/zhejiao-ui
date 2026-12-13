@@ -7,12 +7,14 @@ import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkAppearance, checkProbes, contrast, readProbes } from "./browser-contract.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(scriptDir, "../..");
 const fixtureDir = path.join(rootDir, "tests/theme-package/consumer");
 const fixtureLockPath = path.join(fixtureDir, "package-lock.json");
 const packageName = "@sunpcm/zhejiao-theme";
+const packageVersion = "0.2.0";
 const legacyPackageName = "zhejiao-ui";
 const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
 const commandTimeoutMs = 120_000;
@@ -97,6 +99,7 @@ const expectedExportKeys = [
   "./adapters/echotalk.css",
   "./adapters/nexty.css",
   "./package.json",
+  "./profiles.css",
   "./tokens.css",
 ];
 const expectedLegacyExportKeys = [
@@ -210,8 +213,8 @@ function validateLegacyRoles(theme, scheme, roles) {
 
 function validatePackageExports(packageJson) {
   deepStrictEqual(
-    Object.keys(packageJson.exports).sort(),
-    expectedExportKeys,
+    packageJson.exports,
+    Object.fromEntries(expectedExportKeys.map((key) => [key, key])),
     "主题包 exports 不严格",
   );
 }
@@ -349,32 +352,6 @@ async function listFiles(directory) {
   return files;
 }
 
-function parseRgb(value) {
-  const match = value.match(/rgba?\(([^)]+)\)/);
-  assert(match, `无法解析颜色：${value}`);
-  const channels = match[1]
-    .split(/[\s,/]+/)
-    .filter(Boolean)
-    .slice(0, 3)
-    .map(Number);
-  assert(channels.length === 3 && channels.every(Number.isFinite), `无法解析颜色：${value}`);
-  return channels;
-}
-
-function luminance(color) {
-  const channels = parseRgb(color).map((channel) => {
-    const value = channel / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-}
-
-function contrast(foreground, background) {
-  const first = luminance(foreground);
-  const second = luminance(background);
-  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
-}
-
 async function serveDirectory(directory) {
   const mimeTypes = {
     ".css": "text/css; charset=utf-8",
@@ -456,6 +433,8 @@ async function pathExists(filePath) {
 async function rewriteToLegacyExports(consumerDir) {
   const stylePath = path.join(consumerDir, "src/styles.css");
   let css = await fs.readFile(stylePath, "utf8");
+  // The legacy root exports only the original three CSS entry points.
+  css = css.replace('@import "@sunpcm/zhejiao-theme/profiles.css";', "");
   const replacements = [
     ["@sunpcm/zhejiao-theme/tokens.css", `${legacyPackageName}/tokens.css`],
     [
@@ -526,6 +505,7 @@ async function expectBrowserFailure(label, callback, expectedFailure) {
       rejected: true,
       expectedFailure,
       matchedExpectedFailure: true,
+      message,
       summary,
     };
   }
@@ -536,6 +516,8 @@ async function runInstalledPackageMutationChecks({ consumerDir, browser, evidenc
   const installedDir = path.join(consumerDir, `node_modules/${packageName}`);
   const packageJsonPath = path.join(installedDir, "package.json");
   const adapterPath = path.join(installedDir, "adapters/echotalk.css");
+  const tokensPath = path.join(installedDir, "tokens.css");
+  const originalTokens = await fs.readFile(tokensPath, "utf8");
   const distDir = path.join(consumerDir, "dist");
   const originalPackageJson = await fs.readFile(packageJsonPath, "utf8");
   const originalAdapter = await fs.readFile(adapterPath, "utf8");
@@ -578,7 +560,27 @@ async function runInstalledPackageMutationChecks({ consumerDir, browser, evidenc
       )),
     };
 
+    await fs.writeFile(adapterPath, originalAdapter);
+    const darkRule = /^\[data-zj-theme="yingbian"\]\[data-zj-scheme="dark"\]\s*\{[^{}]*\}/gm;
+    const matches = [...originalTokens.matchAll(darkRule)];
+    assert(
+      matches.length === 1 && matches[0][0].includes("--zj-color-canvas:"),
+      "硬边深色负例应命中完整且唯一的色板规则",
+    );
+    await fs.writeFile(tokensPath, originalTokens.replace(darkRule, ""));
+    run(npmCommand, ["run", "build"], { cwd: consumerDir, env: npmEnv });
+    const missingYingbianDark = {
+      buildSucceeded: true,
+      removedRule: matches[0][0].split("{")[0].trim(),
+      ...(await expectBrowserFailure(
+        "移除整段硬边深色规则",
+        () => browserForDist(browser, distDir, evidenceDir, "negative-yingbian-dark"),
+        "yingbian/dark 画布值漂移",
+      )),
+    };
+
     Object.assign(mutationChecks, {
+      missingYingbianDark,
       missingExport,
       missingSelector,
       missingRole: missingRoleFailure,
@@ -587,6 +589,7 @@ async function runInstalledPackageMutationChecks({ consumerDir, browser, evidenc
     await Promise.all([
       fs.writeFile(packageJsonPath, originalPackageJson),
       fs.writeFile(adapterPath, originalAdapter),
+      fs.writeFile(tokensPath, originalTokens),
     ]);
     run(npmCommand, ["run", "build"], { cwd: consumerDir, env: npmEnv });
     const restoredBuildInputs = await packageInputs(distDir);
@@ -703,6 +706,12 @@ async function inspectBrowserPage(page, baseUrl, evidenceDir, entryName) {
           }
           return {
             card: {
+              scheme: style.colorScheme,
+              panel: style.borderRadius,
+              control: getComputedStyle(action).borderRadius,
+              body: style.fontFamily,
+              display: getComputedStyle(card.querySelector("h2")).fontFamily,
+              ui: getComputedStyle(action).fontFamily,
               color: style.color,
               background: style.backgroundColor,
             },
@@ -776,6 +785,9 @@ async function inspectBrowserPage(page, baseUrl, evidenceDir, entryName) {
       );
 
       validateLegacyRoles(theme, scheme, local.roles);
+      checkAppearance(theme, scheme, local);
+      const probes = await page.locator(`.nexty-probe${selector}`).evaluate(readProbes);
+      checkProbes(theme, scheme, probes, entryName !== "legacy");
       for (const role of legacyColorRoles) {
         assert(local.types.colors[role], `${theme}/${scheme} --${role} 不是颜色`);
       }
@@ -831,7 +843,7 @@ async function inspectBrowserPage(page, baseUrl, evidenceDir, entryName) {
       const focus = await input.evaluate((element) => {
         const style = getComputedStyle(element);
         return {
-          background: style.backgroundColor,
+          background: getComputedStyle(element.closest(".theme-card")).backgroundColor,
           color: style.outlineColor,
           style: style.outlineStyle,
           width: style.outlineWidth,
@@ -862,18 +874,6 @@ async function inspectBrowserPage(page, baseUrl, evidenceDir, entryName) {
       );
 
       if (theme === "qingge") {
-        const expected =
-          scheme === "light"
-            ? {
-                background: "rgb(251, 252, 252)",
-                action: "rgb(15, 110, 102)",
-              }
-            : {
-                background: "rgb(21, 27, 36)",
-                action: "rgb(82, 216, 202)",
-              };
-        assert(local.card.background === expected.background, `${theme}/${scheme} 画布值漂移`);
-        assert(local.action.background === expected.action, `${theme}/${scheme} 主动作值漂移`);
         await page
           .locator(cardSelector)
           .screenshot({ path: path.join(evidenceDir, `${entryName}-qingge-${scheme}.png`) });
@@ -882,6 +882,9 @@ async function inspectBrowserPage(page, baseUrl, evidenceDir, entryName) {
       checks.push({
         theme,
         scheme,
+        card: local.card,
+        action: local.action,
+        probes,
         roles: local.roles,
         roleTypes: local.types,
         contrast: {
@@ -1018,10 +1021,17 @@ async function main() {
     const sourcePackage = await readJson(path.join(rootDir, "packages/theme/package.json"));
     validatePackageExports(sourcePackage);
     assert(sourcePackage.name === packageName, "主题包名称不符");
-    assert(sourcePackage.version === "0.1.0", "主题包版本不符");
+    assert(sourcePackage.version === packageVersion, "主题包版本不符");
+    const workspaceLock = await readJson(path.join(rootDir, "package-lock.json"));
+    const workspace = workspaceLock.packages["packages/theme"];
+    assert(
+      workspace?.name === packageName && workspace.version === packageVersion,
+      "workspace 主题包锁定名称或版本不符",
+    );
     assert(sourcePackage.private === true, "主题包必须保持 private");
     assert(sourcePackage.license === "UNLICENSED", "主题包许可标记不符");
     assert(!sourcePackage.dependencies, "主题包不能有运行时依赖");
+    assert(!sourcePackage.optionalDependencies, "主题包不能有可选依赖");
     assert(!sourcePackage.peerDependencies, "主题包不能有 peer 依赖");
 
     const fixturePackage = await readJson(path.join(fixtureDir, "package.json"));
@@ -1060,6 +1070,7 @@ async function main() {
           "adapters/echotalk.css",
           "adapters/nexty.css",
           "package.json",
+          "profiles.css",
           "tokens.css",
         ]),
       `tarball 白名单不符：${packedFiles.join(", ")}`,
@@ -1118,24 +1129,14 @@ async function main() {
     const installedDir = path.join(consumerA, `node_modules/${packageName}`);
     const installedPackage = await readJson(path.join(installedDir, "package.json"));
     validatePackageExports(installedPackage);
-    assert(!installedPackage.dependencies, "安装后的主题包出现运行时依赖");
-    assert(!installedPackage.peerDependencies, "安装后的主题包出现 peer 依赖");
+    deepStrictEqual(installedPackage, sourcePackage, "安装后的主题包清单与源码不一致");
     for (const exportedPath of Object.values(installedPackage.exports)) {
       await fs.access(path.join(installedDir, exportedPath));
     }
     const installedFiles = (await listFiles(installedDir))
       .map((file) => path.relative(installedDir, file))
       .sort();
-    assert(
-      installedFiles.every(
-        (file) =>
-          file === "package.json" ||
-          file === "README.md" ||
-          file === "tokens.css" ||
-          file.startsWith("adapters/"),
-      ),
-      `安装包出现白名单外文件：${installedFiles.join(", ")}`,
-    );
+    deepStrictEqual(installedFiles, packedFiles, "安装内容与 tarball 白名单不符");
 
     const lockA = await readJson(path.join(consumerA, "package-lock.json"));
     deepStrictEqual(
@@ -1145,7 +1146,7 @@ async function main() {
     );
     const lockedTheme = lockA.packages[`node_modules/${packageName}`];
     assert(lockedTheme, "lockfile 缺少主题包条目");
-    assert(lockedTheme.version === "0.1.0", "lockfile 主题版本不符");
+    assert(lockedTheme.version === packageVersion, "lockfile 主题版本不符");
     assert(
       typeof lockedTheme.resolved === "string" &&
         lockedTheme.resolved.startsWith("file:vendor/") &&
@@ -1153,8 +1154,8 @@ async function main() {
       `lockfile 主题来源不是相对 tarball：${lockedTheme.resolved}`,
     );
     assert(
-      typeof lockedTheme.integrity === "string" && lockedTheme.integrity.startsWith("sha512-"),
-      "lockfile 缺少主题 tarball integrity",
+      lockedTheme.integrity === packResult.integrity && lockedTheme.integrity?.startsWith("sha512-"),
+      "lockfile 与主题 tarball 的 integrity 不符",
     );
     const productionTree = JSON.parse(
       run(npmCommand, ["ls", "--omit=dev", "--all", "--json"], {

@@ -1,0 +1,27 @@
+/* Load after tokens.css. Repeat data-surface at nested theme boundaries. */
+[data-surface="reading"] {
+  --zj-font-size-body: 1.125rem;
+  --zj-font-line-height-body: 1.75;
+  --zj-font-size-table: var(--zj-font-size-body);
+  --zj-density-control-height: 3rem;
+  --zj-density-row-padding-block: 1rem;
+  --zj-density-row-padding-inline: 0.875rem;
+}
+
+[data-surface="product"] {
+  --zj-font-size-body: 1rem;
+  --zj-font-line-height-body: 1.65;
+  --zj-font-size-table: var(--zj-font-size-body);
+  --zj-density-control-height: 2.75rem;
+  --zj-density-row-padding-block: 0.75rem;
+  --zj-density-row-padding-inline: 0.625rem;
+}
+
+[data-surface="infra"] {
+  --zj-font-size-body: 0.875rem;
+  --zj-font-line-height-body: 1.45;
+  --zj-font-size-table: var(--zj-font-size-body);
+  --zj-density-control-height: 2rem;
+  --zj-density-row-padding-block: 0.3125rem;
+  --zj-density-row-padding-inline: 0.5rem;
+}

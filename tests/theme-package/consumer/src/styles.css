@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./host.css";
 @import "@sunpcm/zhejiao-theme/tokens.css";
+@import "@sunpcm/zhejiao-theme/profiles.css";
 @import "@sunpcm/zhejiao-theme/adapters/echotalk.css";
 @import "@sunpcm/zhejiao-theme/adapters/nexty.css";
 
@@ -24,7 +25,85 @@ body {
 
 #theme-grid,
 #nexty-grid {
+  /* Don't let the Qingge light host supply missing local theme roles. */
+  color-scheme: normal;
+  --zj-font-body: initial;
+  --zj-font-display: initial;
+  --zj-font-ui: initial;
+  --zj-radius-panel: initial;
+  --zj-radius-control: initial;
+  --zj-color-focus-on-selected: initial;
+  --zj-color-border-on-selected: initial;
+  --zj-chart-1: initial;
+  --zj-chart-2: initial;
+  --zj-chart-3: initial;
+  --zj-chart-4: initial;
+  --zj-chart-5: initial;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 16px;
+}
+
+.theme-card {
+  font-family: var(--zj-font-body);
+}
+
+.theme-card h2 {
+  font-family: var(--zj-font-display);
+}
+
+.theme-card .action {
+  font-family: var(--zj-font-ui);
+}
+
+.surface-probe {
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.surface-probe input {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--input);
+}
+
+.surface-probe input:focus {
+  outline: var(--zj-focus-width) solid var(--ring);
+  outline-offset: var(--zj-focus-offset);
+}
+
+[data-background="selected"] input {
+  border-color: var(--zj-color-border-on-selected, transparent);
+}
+
+[data-background="selected"] input:focus {
+  outline-color: var(--zj-color-focus-on-selected, transparent);
+}
+
+.series {
+  display: flex;
+  gap: 6px;
+}
+
+.series span {
+  flex: 1;
+  height: 8px;
+}
+
+.profile-probe {
+  font-size: var(--zj-font-size-body);
+  line-height: var(--zj-font-line-height-body);
+}
+
+.profile-probe button {
+  min-height: var(--zj-density-control-height);
+}
+
+.profile-probe table {
+  font-size: var(--zj-font-size-table);
+}
+
+.profile-probe :is(th, td) {
+  padding: var(--zj-density-row-padding-block) var(--zj-density-row-padding-inline);
 }

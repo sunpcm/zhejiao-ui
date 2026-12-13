@@ -1,9 +1,11 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { PLACES, PRIORITIES, STATUS_LABEL } from "../data";
 import { useStore } from "../store";
+import { useTheme } from "../theme";
 import { Dialog, Tag } from "../ui";
-import type { Priority } from "../types";
+import type { Priority, Surface } from "../types";
+import "./gallery.css";
 
 type Draft = {
   title: string;
@@ -15,6 +17,74 @@ type Draft = {
 const EMPTY: Draft = { title: "", place: "", priority: "中", detail: "" };
 
 type Errors = Partial<Record<keyof Draft, string>>;
+
+const SAMPLE_TONES = [
+  { id: "warm", label: "暖色" },
+  { id: "cool", label: "冷色" },
+  { id: "dark", label: "黑色" },
+] as const;
+
+type SampleTone = (typeof SAMPLE_TONES)[number]["id"];
+
+function sampleScope(tone: SampleTone, surface: Surface) {
+  return tone === "warm"
+    ? {}
+    : {
+        "data-zj-theme": "qingge",
+        "data-zj-scheme": tone === "cool" ? "light" : "dark",
+        "data-surface": surface,
+      };
+}
+
+function ThemeSelectorDraft() {
+  const { surface } = useTheme();
+  const [tone, setTone] = useState<SampleTone>("warm");
+  const groupName = useId();
+  const sectionRef = useRef<HTMLElement>(null);
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash === "#theme-selector") {
+      sectionRef.current?.scrollIntoView({ block: "start" });
+      sectionRef.current?.focus({ preventScroll: true });
+    }
+  }, [hash]);
+
+  return (
+    <section
+      className="block panel gallery-theme-selector"
+      id="theme-selector"
+      ref={sectionRef}
+      tabIndex={-1}
+      aria-labelledby="theme-selector-heading"
+    >
+      <h2 id="theme-selector-heading">主题选择器</h2>
+      <fieldset className="gallery-tone-options">
+        <legend className="vh">界面风格</legend>
+        {SAMPLE_TONES.map((option) => (
+          <label key={option.id} className="gallery-tone-option">
+            <input
+              type="radio"
+              name={groupName}
+              value={option.id}
+              checked={tone === option.id}
+              onChange={() => setTone(option.id)}
+            />
+            <span className="gallery-tone-swatch" data-sample-tone={option.id} {...sampleScope(option.id, surface)} aria-hidden="true" />
+            <span className="gallery-tone-label">{option.label}</span>
+            <svg className="gallery-tone-check" aria-hidden="true" viewBox="0 0 16 16" fill="none">
+              <path d="m3 8 3.2 3.2L13 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </label>
+        ))}
+      </fieldset>
+      <div className="gallery-tone-preview" data-sample-tone={tone} {...sampleScope(tone, surface)}>
+        <p>你好，今天想聊什么？</p>
+        <p className="gallery-tone-bubble">继续上次的话题</p>
+      </div>
+    </section>
+  );
+}
 
 function validate(draft: Draft): Errors {
   const errors: Errors = {};
@@ -108,6 +178,8 @@ export function GalleryPage() {
           这些控件都会出现在工作台里。用键盘走一遍：焦点环在浅底、深底和实心按钮上都要看得见。
         </p>
       </header>
+
+      <ThemeSelectorDraft />
 
       <section className="block panel" aria-labelledby="buttons-heading">
         <h2 id="buttons-heading">按钮</h2>

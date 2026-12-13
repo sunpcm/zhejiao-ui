@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./lab-test";
 
 test("390px 外观设置支持键盘打开、关闭、离焦收起和持久化", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });

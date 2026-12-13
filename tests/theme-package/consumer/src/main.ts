@@ -3,6 +3,34 @@ import "./styles.css";
 const themes = ["qingge", "kanci", "yingbian"] as const;
 const schemes = ["light", "dark"] as const;
 
+function surfaceMarkup(): string {
+  const series = [1, 2, 3, 4, 5].map((i) =>
+    `<span style="background: var(--chart-${i}); color: var(--zj-chart-${i})"></span>`
+  ).join("");
+  return ["canvas", "surface", "surface-raised", "surface-muted", "selected"].map((name) => `
+    <div class="surface-probe" data-background="${name}" style="background: var(--zj-color-${name})">
+      <input aria-label="${name}" value="行内编辑" />
+      <div class="series">${series}</div>
+    </div>
+  `).join("");
+}
+
+function profileMarkup(): string {
+  const sample = `
+    <button type="button">操作</button>
+    <table><tbody><tr><th>标题</th><td>正文</td></tr></tbody></table>
+  `;
+  return `
+    <div class="profile-probe" data-surface="reading">
+      ${sample}
+      <div class="profile-probe" data-surface="product">${sample}</div>
+      <div class="profile-probe" data-surface="infra">${sample}</div>
+      <div class="profile-probe" data-zj-theme="kanci" data-zj-scheme="dark">${sample}</div>
+      <div class="profile-probe" data-zj-theme="kanci" data-zj-scheme="dark" data-surface="reading">${sample}</div>
+    </div>
+  `;
+}
+
 function statusMarkup(): string {
   return `
     <div class="sample-row">
@@ -75,6 +103,8 @@ for (const theme of themes) {
         <span>background / foreground</span>
         <button class="nexty-primary" type="button">primary</button>
       </div>
+      ${surfaceMarkup()}
+      ${profileMarkup()}
     `;
     nextyGrid.append(card);
   }

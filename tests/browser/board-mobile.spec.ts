@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./lab-test";
 
 for (const width of [390, 320]) {
   test(`${width}px 全局零结果只显示一个清除入口，清除后可键盘打开并返回工单`, async ({ page }) => {

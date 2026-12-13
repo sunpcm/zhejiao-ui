@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./lab-test";
 
 const themes = ["qingge", "kanci", "yingbian"] as const;
 const schemes = ["light", "dark"] as const;
@@ -104,9 +104,20 @@ test("系统偏好只在 system 模式监听，显式明暗会持久化", async 
     .toMatchObject({ scheme: "dark", mode: "dark", storedScheme: "dark" });
 
   await page.getByRole("group", { name: "明暗偏好" }).getByRole("button", { name: "系统" }).click();
+  await expect(page.locator(".toast").last()).toHaveText("明暗已跟随系统。");
   await expect
     .poll(() => rootAttributes(page))
     .toMatchObject({ scheme: "light", mode: "system", storedScheme: "system" });
+
+  const preferences = page.getByRole("group", { name: "明暗偏好" });
+  await preferences.getByRole("button", { name: "浅色" }).click();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(() => rootAttributes(page)).toMatchObject({ scheme: "light", mode: "light" });
+  await preferences.getByRole("button", { name: "系统" }).click();
+  await expect(page.locator(".toast").last()).toHaveText("明暗已跟随系统。");
+  await expect.poll(() => rootAttributes(page)).toMatchObject({
+    scheme: "dark", mode: "system", storedScheme: "system",
+  });
 });
 
 test("非法值与受限存储都保留合法主题属性", async ({ page }) => {
@@ -173,6 +184,140 @@ test("导航与深链让版面状态、正文和表格密度一致", async ({ pa
 
   await page.goto("/product", { waitUntil: "domcontentloaded" });
   await expect.poll(() => rootAttributes(page)).toMatchObject({ surface: "product" });
+});
+
+const profiles = [
+  { id: "reading", name: "阅读", heading: "夜班怎么把一条工单交出去", size: "18px", line: "31.5px", height: "48px", padding: "16px 14px" },
+  { id: "product", name: "产品", heading: "工单台", size: "16px", line: "26.4px", height: "44px", padding: "12px 10px" },
+  { id: "infra", name: "运维", heading: "运行状态", size: "14px", line: "20.3px", height: "32px", padding: "5px 8px" },
+];
+
+for (const [index, profile] of profiles.entries()) {
+  test(`/${profile.id}/ 的首帧、挂载、版面跳转与后退一致`, async ({ page }) => {
+    const next = profiles[(index + 1) % profiles.length];
+    const path = `/${profile.id}/?from=test`;
+    await page.route("**/src/main.tsx", (route) => route.abort(), { times: 1 });
+    await openWithStorage(page, path, { surface: next.id });
+    await expect(page.locator("#root")).toBeEmpty();
+    await expect(page.locator("html")).toHaveAttribute("data-surface", profile.id);
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const group = page.getByRole("group", { name: "版面" });
+    const checkPage = async (expected: typeof profile) => {
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(expected.heading);
+      await expect(group.getByRole("button", { pressed: true })).toHaveText(expected.name);
+      await expect(page.locator("html")).toHaveAttribute("data-surface", expected.id);
+      await expect(page.locator("body")).toHaveCSS("font-size", expected.size);
+      await expect(page.locator("body")).toHaveCSS("line-height", expected.line);
+    };
+    await checkPage(profile);
+    await group.getByRole("button", { name: next.name }).click();
+    await expect(page).toHaveURL(`/${next.id}`);
+    await checkPage(next);
+    await page.goBack();
+    await expect(page).toHaveURL(path);
+    await checkPage(profile);
+  });
+}
+
+test("组件页原地切换三档版面，正文、按钮、输入框、表头和单元格随之变化", async ({ page }) => {
+  await openWithStorage(page, "/gallery");
+  await page.getByRole("radio", { name: "冷色" }).check();
+  for (const profile of profiles) {
+    await page.getByRole("group", { name: "版面" }).getByRole("button", { name: profile.name }).click();
+    await expect(page).toHaveURL("/gallery");
+    await expect(page.locator("body")).toHaveCSS("font-size", profile.size);
+    await expect(page.locator("body")).toHaveCSS("line-height", profile.line);
+    await expect(page.locator(".gallery-tone-preview")).toHaveAttribute("data-surface", profile.id);
+    await expect(page.getByRole("button", { name: "开始处理" })).toHaveCSS("height", profile.height);
+    await expect(page.getByLabel("标题", { exact: true })).toHaveCSS("height", profile.height);
+    for (const selector of ["th", "td"]) {
+      const cell = page.locator(selector).first();
+      await expect(cell).toHaveCSS("font-size", profile.size);
+      await expect(cell).toHaveCSS("padding", profile.padding);
+    }
+  }
+});
+
+for (const scheme of schemes) {
+  test(`青格 ${scheme} 选中分段使用主动作配色，校验失败及修正后字段边框同步`, async ({ page }) => {
+    await openWithStorage(page, "/gallery", { scheme });
+    const light = scheme === "light";
+    const action = light ? "rgb(15, 110, 102)" : "rgb(82, 216, 202)";
+    const foreground = light ? "rgb(244, 255, 253)" : "rgb(8, 34, 31)";
+    const danger = light ? "rgb(159, 18, 57)" : "rgb(255, 139, 152)";
+    const border = light ? "rgb(105, 117, 123)" : "rgb(126, 146, 144)";
+    const pressed = page.getByRole("banner").getByRole("button", { pressed: true });
+    await expect(pressed).toHaveCount(3);
+    for (const button of await pressed.all()) {
+      await expect(button).toHaveCSS("background-color", action);
+      await expect(button).toHaveCSS("color", foreground);
+    }
+
+    const form = page.getByRole("region", { name: "登记工单" });
+    const title = form.getByLabel("标题", { exact: true });
+    const place = form.getByLabel("位置");
+    const detail = form.getByLabel("说明", { exact: true });
+    await expect(title).toHaveCSS("border-color", border);
+    await form.getByRole("button", { name: "写入台账" }).click();
+    await expect(title).toBeFocused();
+    await expect(title).toHaveAccessibleDescription("请填写标题。");
+    await expect(form.getByRole("alert")).toHaveCount(3);
+    for (const field of [title, place, detail]) {
+      await expect(field).toHaveAttribute("aria-invalid", "true");
+      await expect(field).toHaveCSS("border-color", danger);
+      await expect(field).toHaveCSS("border-style", "solid");
+      const bg = await field.evaluate((node) => getComputedStyle(node).backgroundColor);
+      expect(contrast(danger, bg)).toBeGreaterThanOrEqual(3);
+    }
+    await title.fill("东门门禁中断");
+    await expect(title).toHaveAccessibleDescription("4 到 40 个字。");
+    await expect(place).toHaveCSS("border-color", danger);
+    await place.selectOption({ index: 1 });
+    await detail.fill("已安排现场人员核验，等待恢复连接。");
+    await expect(form.getByRole("alert")).toHaveCount(0);
+    for (const field of [title, place, detail]) {
+      await expect(field).not.toHaveAttribute("aria-invalid", "true");
+      await expect(field).toHaveCSS("border-color", border);
+    }
+  });
+}
+
+test("首页新项目起步支持窄屏键盘导航，三份命令与独立预览一一对应", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await openWithStorage(page, "/", { theme: "yingbian", scheme: "dark", surface: "infra" });
+  const entry = page.getByRole("link", { name: "新项目起步" });
+  await expect(entry).toBeInViewport();
+  await expect(page.getByRole("link", { name: "Figma 设计稿" })).toBeVisible();
+  await entry.focus();
+  await page.keyboard.press("Enter");
+  const section = page.getByRole("region", { name: "新项目起步" });
+  await expect(section).toBeFocused();
+  await expect(section.getByRole("heading")).toBeInViewport();
+  await expect(section.getByRole("link")).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  const templates = ["basic", "chat", "studio"];
+  for (const [index, id] of templates.entries()) {
+    await page.keyboard.press("Tab");
+    const item = section.getByRole("listitem").nth(index);
+    const link = item.getByRole("link");
+    await expect(link).toBeFocused();
+    await expect(link).toHaveAttribute("href", `/examples/vanilla/${id}/index.html`);
+    await expect(link).toHaveCSS("outline-style", "solid");
+    await expect(item.locator("code")).toHaveText(`npm run starter -- ../my-ui ${id} && cd ../my-ui && npm start`);
+  }
+
+  for (const id of templates) {
+    const path = `/examples/vanilla/${id}/index.html`;
+    await section.locator(`a[href="${path}"]`).press("Enter");
+    await expect(page).toHaveURL(path);
+    await expect(page.locator("html")).toHaveAttribute("data-zj-scheme", "light");
+    await page.locator("[data-toggle-scheme]").click();
+    await expect(page.locator("html")).toHaveAttribute("data-zj-scheme", "dark");
+    await page.goBack();
+    await expect(section).toBeVisible();
+  }
 });
 
 test("六套正文、普通与选中弱化文字、主动作和输入边界可读", async ({ page }) => {
@@ -280,6 +425,88 @@ test("六套正文、普通与选中弱化文字、主动作和输入边界可�
         contrast(focus.color, focus.background),
         `${theme}/${scheme} 焦点环`,
       ).toBeGreaterThanOrEqual(3);
+    }
+  }
+});
+
+test("局部主题选择器锚点、原生键盘与三态预览可用且不改变全局外观", async ({ page }) => {
+  test.setTimeout(180_000);
+  const cases = [320, 390, 1280].flatMap((width) =>
+    themes.flatMap((theme) => schemes.map((scheme) => [width, theme, scheme] as const)),
+  );
+  for (const [width, theme, scheme] of cases) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/gallery#theme-selector", { waitUntil: "domcontentloaded" });
+    await page.evaluate(({ theme, scheme }) => {
+      localStorage.setItem("zhejiao-theme", theme);
+      localStorage.setItem("zhejiao-scheme", scheme);
+      localStorage.setItem("zhejiao-surface", "product");
+    }, { theme, scheme });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const section = page.getByRole("region", { name: "主题选择器" });
+    const group = section.getByRole("group", { name: "界面风格" });
+    const warm = group.getByRole("radio", { name: "暖色" });
+    const cool = group.getByRole("radio", { name: "冷色" });
+    const dark = group.getByRole("radio", { name: "黑色" });
+    const preview = section.locator(".gallery-tone-preview");
+    await expect(section).toBeFocused();
+    await expect(section).toBeInViewport();
+    await expect(group.getByRole("radio")).toHaveCount(3);
+    await expect(warm).toBeChecked();
+    const options = group.locator(".gallery-tone-option");
+    const tops = await options.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top));
+    expect(new Set(tops).size, `${width}/${theme}/${scheme} 三项横排`).toBe(1);
+    for (const swatch of await group.locator(".gallery-tone-swatch").all()) {
+      await expect(swatch).toHaveCSS("border-radius", "50%");
+    }
+    const before = await rootAttributes(page);
+    expect(before).toMatchObject({ theme, scheme, surface: "product" });
+    const storage = () => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
+    const storedBefore = await storage();
+
+    const colors = new Set<string>();
+    for (const [radio, tone] of [[warm, "warm"], [cool, "cool"], [dark, "dark"]] as const) {
+      await page.keyboard.press(tone === "warm" ? "Tab" : "ArrowRight");
+      await expect(radio).toBeFocused();
+      await expect(radio).toBeChecked();
+      await expect(radio.locator("..")).toHaveCSS("outline-style", "solid");
+      await expect(radio.locator("..").locator(".gallery-tone-check")).toBeVisible();
+      await expect(group.locator(".gallery-tone-check:visible")).toHaveCount(1);
+      await expect(preview).toHaveAttribute("data-sample-tone", tone);
+      if (tone !== "warm") {
+        await expect(preview).toHaveAttribute("data-zj-theme", "qingge");
+        await expect(preview).toHaveAttribute("data-zj-scheme", tone === "cool" ? "light" : "dark");
+      }
+      colors.add(await preview.evaluate((element) => getComputedStyle(element).backgroundColor));
+      const samples = await renderedTextSamples(page, [".gallery-tone-preview p"]);
+      for (const sample of samples) expect(contrast(sample.foreground, sample.background)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(colors.size).toBe(3);
+    await page.keyboard.press("Tab");
+    await expect(dark).toBeChecked();
+    await expect(dark.locator("..")).toHaveCSS("outline-style", "none");
+    await expect(dark.locator("..").locator(".gallery-tone-check")).toBeVisible();
+    await warm.locator("..").click();
+    await expect(warm).toBeChecked();
+    await expect(preview).toHaveAttribute("data-sample-tone", "warm");
+    expect(await rootAttributes(page)).toEqual(before);
+    expect(await storage()).toEqual(storedBefore);
+    expect(await section.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(await section.evaluate((node) => node.clientWidth));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    if (width === 320 && theme === "qingge" && scheme === "light") {
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+        document.querySelector(".gallery-tone-label")!.textContent = "暖色（较长界面风格名称）";
+      });
+      const labelsFit = await options.evaluateAll((nodes) => nodes.every((node) => {
+        const label = node.querySelector(".gallery-tone-label")!;
+        const mark = node.querySelector(".gallery-tone-check")!;
+        return label.scrollWidth <= label.clientWidth && label.scrollHeight <= label.clientHeight
+          && label.getBoundingClientRect().right <= mark.getBoundingClientRect().left
+          && node.scrollWidth <= node.clientWidth;
+      }));
+      expect(labelsFit).toBe(true);
     }
   }
 });

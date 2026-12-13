@@ -25,6 +25,7 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: false,
     env: {
+      ZJ_BROWSER_TEST: "1",
       ZJ_TEST_PORT: String(testPort),
     },
     timeout: 120_000,

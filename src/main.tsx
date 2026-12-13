@@ -1,7 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import "./tokens.css";
+import "@sunpcm/zhejiao-theme/tokens.css";
+import "@sunpcm/zhejiao-theme/profiles.css";
 import "./styles.css";
 
 const root = document.getElementById("root");

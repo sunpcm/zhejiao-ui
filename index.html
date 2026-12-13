@@ -35,8 +35,9 @@
         var hasOwn = function (record, key) {
           return Object.prototype.hasOwnProperty.call(record, key);
         };
-        var surface = hasOwn(routeSurfaces, location.pathname)
-          ? routeSurfaces[location.pathname]
+        var pathname = location.pathname.replace(/\/+$/, "").toLowerCase();
+        var surface = hasOwn(routeSurfaces, pathname)
+          ? routeSurfaces[pathname]
           : read("zhejiao-surface");
 
         if (!hasOwn(themes, theme)) theme = "qingge";

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN" data-zj-theme="qingge" data-zj-scheme="light" data-surface="product">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>印场 · 海报工坊</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <header>
+      <svg class="logo" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">
+        <path d="M2 10 18 2l16 8-16 8zM2 15l16 8 16-8v5l-16 8L2 20zM2 24l16 8 16-8v4l-16 8-16-8z"/>
+      </svg>
+      <h1>印场</h1>
+      <span>海报工坊</span>
+      <small>本地样例</small>
+      <button data-toggle-scheme type="button" aria-label="切换深色">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+          <path class="sun" d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>
+        </svg>
+      </button>
+    </header>
+    <main>
+      <form data-surface="infra" novalidate>
+        <h2>创作参数</h2>
+        <label for="title">活动名称</label>
+        <input type="text" id="title" name="title" value="山野放映会" maxlength="24" required aria-describedby="feedback">
+        <label for="info">时间与地点</label>
+        <input type="text" id="info" name="info" value="06.21  19:30  /  松林营地" maxlength="60" required aria-describedby="feedback">
+        <fieldset>
+          <legend>画面</legend>
+          <label><input type="radio" name="scene" value="ridge" checked>远山</label>
+          <label><input type="radio" name="scene" value="city">城市</label>
+        </fieldset>
+        <label for="voice">文案风格</label>
+        <select id="voice" name="voice">
+          <option value="poem">诗意</option>
+          <option value="simple">简洁</option>
+        </select>
+        <div id="feedback" role="alert"></div>
+        <button type="submit">生成海报</button>
+        <label class="simulate"><input type="checkbox" name="simulate">模拟一次生成失败</label>
+      </form>
+      <section data-surface="reading" aria-label="预览" tabindex="-1">
+        <div class="tools">
+          <h2>海报预览</h2>
+          <small id="version"></small>
+          <button id="copy" type="button">复制文案</button>
+        </div>
+        <div class="board">
+          <article aria-label="海报">
+            <div class="imprint">周末计划 <span>VOL. 06</span></div>
+            <h3></h3>
+            <p></p>
+            <svg viewBox="0 0 480 250" fill="currentColor" aria-hidden="true">
+              <circle class="disk" cx="322" cy="94" r="74"/>
+              <path d="m113 59 11 5 10-8m-36 16 7 3 6-6m29-34 6 3 6-5" stroke="currentColor" stroke-width="2.5" fill="none"/>
+              <g id="ridge" data-poem="让山风翻动夜的第一页。" data-simple="相约山间，一起过周末。">
+                <path opacity=".26" d="M0 155 79 101 110 112 190 38 225 71 244 66 276 93 312 108 386 153 480 48V250H0Z"/>
+                <path opacity=".52" d="M0 70 65 101 120 149 161 142 182 148 240 114 294 126 359 99 405 119 480 71V250H0Z"/>
+                <path d="M0 158 55 174 102 180 147 170 217 186 256 182 347 146 394 147 480 109V250H0Z"/>
+                <path d="m55 180 8-26h-5l12-32 12 32h-5l8 26Zm33 2 11-35 11 35Zm265-25 8-28h-4l11-34 11 34h-4l8 28Zm25-7 8-27 9 27Z"/>
+              </g>
+              <g id="city" data-poem="在万家灯火里，留下这一晚。" data-simple="周末见，城市里的小聚。" hidden>
+                <path opacity=".35" d="M0 250V72h45v58h38V39h60v75h32v-9h60v54h32V77h24v19h32v46h59V85h49v49h49v116Z"/>
+                <path d="M0 250V118h38v41h38v42h36v-64h46v32h65v24h61v-30h66v-47h21V99h28v17h21v49h30v-42h30v127Z"/>
+                <path class="windows" d="M5 135h32m79 18h36m-36 12h36m202-27h61m-61 14h61m-61 14h61m44-26h20"/>
+              </g>
+            </svg>
+            <footer></footer>
+          </article>
+        </div>
+        <div role="status"></div>
+        <textarea rows="3" aria-label="手动复制文案" hidden readonly></textarea>
+      </section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

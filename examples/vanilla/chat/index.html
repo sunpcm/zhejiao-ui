@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN" data-zj-theme="qingge" data-zj-scheme="light" data-surface="product">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <title>岛屿漫游 · 与阿屿对话</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg class="avatar" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <circle cx="24" cy="24" r="24" fill="currentColor"/>
+          <g class="foam">
+            <path d="M14 23a10 10 0 0 1 20 0q-5 3-10 0t-10 0" fill="currentColor"/>
+            <path d="M8 29q4 2.5 8 0t8 0 8 0 8 0m-27 6q3.5-2 7 0t7 0 7 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </g>
+        </svg>
+        <div>
+          <h1>岛屿漫游</h1>
+          <small>向导阿屿 · 本地样例</small>
+        </div>
+        <button id="swap" type="button">新对话</button>
+        <button data-toggle-scheme type="button" aria-label="切换深色">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+            <path class="sun" d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>
+          </svg>
+        </button>
+      </header>
+
+      <section id="thread" tabindex="0" aria-label="聊天记录">
+        <div id="island" role="log" aria-label="海岛对话">
+          <p class="mine"><span>我 · 15:30</span>有两小时，想沿海走走。</p>
+          <div class="reply">
+            <span>阿屿</span>
+            <p>从白沙湾出发，沿木栈道往西，到灯塔看日落。</p>
+            <figure>
+              <svg viewBox="0 0 360 112" fill="none" aria-hidden="true">
+                <path class="land" d="M0 0h360v62q-18-15-46-6c-50 17-84 31-116 6S157 27 134 32Q94 42 82 80T0 96Z"/>
+                <path class="trail" d="M34 74Q62 76 77 49T117 19Q154 3 179 25T225 55T289 46L319 33"/>
+                <g class="stops">
+                  <circle cx="34" cy="74" r="5"/><circle cx="179" cy="25" r="5"/><circle cx="319" cy="33" r="5"/>
+                </g>
+                <path class="waves" d="M128 76q6-5 12 0t12 0 12 0m-28 8q6-5 12 0t12 0m130 8q6-5 12 0t12 0 12 0M228 16l5 3 6-5m4 8 4 2 4-3"/>
+                <g class="landmarks">
+                  <path d="M19 60V48h10v12m-13-12 8-7 8 7M24 60v-6"/>
+                  <path d="M97 16V5m-5 8 5-9 5 9m-43 17V19m-5 8 5-9 5 9"/>
+                  <path d="M325 30h16m-14 0 3-16h6l3 16m-11-16h10l-5-6-5 6Zm-1 5h12m-11 6h10"/>
+                </g>
+              </svg>
+              <figcaption>白沙湾 → 观潮台 → 西岬灯塔</figcaption>
+            </figure>
+            <p>全程 3.2 公里，慢走约一小时。</p>
+          </div>
+          <p class="mine"><span>我</span>中途有地方坐坐吗？</p>
+          <p class="reply"><span>阿屿</span>观潮台的长椅背风，坐在西边能看见渔船回港。</p>
+        </div>
+        <div id="other" role="log" aria-label="另一段对话" hidden>
+          <div class="empty">
+            <h2>想去岛上哪里？</h2>
+            <p>问问阿屿，找一处看海的地方。</p>
+          </div>
+        </div>
+      </section>
+
+      <form>
+        <div class="actions">
+          <button type="button" data-question>几点出发？</button>
+          <button type="button" data-question>沿途有咖啡吗？</button>
+          <button type="button" id="simulate" aria-pressed="false">模拟断线</button>
+        </div>
+        <div id="feedback" role="status"></div>
+        <div class="composer">
+          <textarea aria-label="消息" aria-describedby="feedback" rows="1" placeholder="问问阿屿…" maxlength="1200"></textarea>
+          <button type="submit" aria-label="发送">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+            <span hidden>重试</span>
+          </button>
+        </div>
+      </form>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

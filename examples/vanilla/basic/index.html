@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN" data-zj-theme="qingge" data-zj-scheme="light" data-surface="product">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>付印前校对 · 折角编辑室</title>
+    <link rel="stylesheet" href="./style.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <strong class="brand">
+          <svg width="28" height="30" viewBox="0 0 28 30" fill="currentColor" aria-hidden="true">
+            <path d="M2 1h13v12h11v16H2zM18 1l8 9h-8z"/>
+          </svg>
+          折角编辑室
+        </strong>
+        <div class="tools">
+          <select aria-label="版面" id="surface">
+            <option value="reading">阅读版面</option>
+            <option value="product" selected>产品版面</option>
+            <option value="infra">运维版面</option>
+          </select>
+          <button data-toggle-scheme>切换深色</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="overview">
+        <div>
+          <p class="issue">城市手记 · 第 12 期</p>
+          <h1>付印前校对</h1>
+        </div>
+        <label class="progress">
+          <span id="summary" aria-live="polite"></span>
+          <progress id="progress"></progress>
+        </label>
+      </div>
+
+      <div class="workspace">
+        <section class="card" aria-labelledby="list-title">
+          <div class="bar">
+            <h2 id="list-title">校对清单</h2>
+            <select aria-label="筛选状态" id="filter">
+              <option value="all">全部事项</option>
+              <option value="open">待校对</option>
+              <option value="done">已完成</option>
+            </select>
+          </div>
+          <ul id="list"></ul>
+          <template id="row">
+            <li>
+              <button class="pick">
+                <span class="number"></span>
+                <span><strong></strong><small></small></span>
+              </button>
+              <button class="complete"></button>
+            </li>
+          </template>
+          <div id="empty" hidden>
+            <p>当前筛选下没有事项</p>
+            <button id="reset">查看全部事项</button>
+          </div>
+        </section>
+
+        <div class="side">
+          <form class="card" novalidate>
+            <h2>新增事项</h2>
+            <label for="title">校对内容</label>
+            <input id="title" required maxlength="40" placeholder="例如，核对封底书号" aria-describedby="error">
+            <p id="error" role="alert"></p>
+            <button class="primary" type="submit">添加到清单</button>
+          </form>
+          <section class="note" aria-label="选中事项的校对提示" aria-live="polite">
+            <h2 id="note-title"></h2>
+            <p id="hint"></p>
+          </section>
+        </div>
+      </div>
+      <footer>本地样例数据 · 刷新后恢复初始清单</footer>
+    </main>
+  </body>
+</html>
